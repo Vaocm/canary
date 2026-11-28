@@ -3068,8 +3068,11 @@ void ProtocolGame::createLeaderTeamFinder(NetworkMessage &msg) {
 	teamAssemble->customText = customText;
 	teamAssemble->leaderGuid = player->getGUID();
 
+	// Soul Eater: a leader who posts while already in a party always brings the players who are in it now, as accepted
+	// members (before, only when the client sent the "party" flag, so a new leader after the old one died or left
+	// re-posted the team as a brand new, empty one)
 	auto party = player->getParty();
-	if (teamAssemble->partyBool && party) {
+	if (party) {
 		for (const std::shared_ptr<Player> &member : party->getMembers()) {
 			if (member && member->getGUID() != player->getGUID()) {
 				[[maybe_unused]] auto [it_member, inserted_member] = teamAssemble->membersMap.insert({ member->getGUID(), 3 });
