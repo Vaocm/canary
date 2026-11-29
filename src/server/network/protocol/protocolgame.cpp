@@ -7180,6 +7180,25 @@ void ProtocolGame::sendSkills() {
 	NetworkMessage msg;
 	AddPlayerSkills(msg);
 	writeToOutputBuffer(msg);
+
+	// Soul Eater: the skills window magic level tooltip lists the element magic level bonuses (equipment, wheel,
+	// proficiency, stances such as Elemental Synthesis). The standard protocol only sends them to the Cyclopedia,
+	// so OTClient gets them here on extended opcode 116 as "element:value;element:value;".
+	if (player && isOTC) {
+		std::string payload;
+		for (size_t i = 0; i < COMBAT_COUNT; i++) {
+			const auto combat = indexToCombatType(i);
+			const auto value = player->getSpecializedMagicLevel(combat);
+			if (value > 0) {
+				payload += fmt::format("{}:{};", getCombatName(combat), value);
+			}
+		}
+		NetworkMessage opcodeMsg;
+		opcodeMsg.addByte(0x32);
+		opcodeMsg.addByte(116);
+		opcodeMsg.addString(payload);
+		writeToOutputBuffer(opcodeMsg);
+	}
 }
 
 void ProtocolGame::sendPing() {
