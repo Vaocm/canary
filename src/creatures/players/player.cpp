@@ -3501,7 +3501,7 @@ void Player::addManaSpent(uint64_t amount) {
 	}
 }
 
-void Player::addExperience(const std::shared_ptr<Creature> &target, uint64_t exp, bool sendText /* = false*/) {
+void Player::addExperience(const std::shared_ptr<Creature> &target, uint64_t exp, bool sendText /* = false*/, const std::string &sourceLabel /* = ""*/) {
 	uint64_t currLevelExp = getExpForLevel(level);
 	uint64_t nextLevelExp = getExpForLevel(level + 1);
 	uint64_t rawExp = exp;
@@ -3557,6 +3557,11 @@ void Player::addExperience(const std::shared_ptr<Creature> &target, uint64_t exp
 
 		if (handleAnimusMastery) {
 			expString = fmt::format("{} (animus mastery bonus {:.1f}%)", expString, (animusMasteryMultiplier - 1) * 100);
+		}
+
+		// Soul Eater: where the experience came from (e.g. "Weekly Task"), for the player and for everyone around
+		if (!sourceLabel.empty()) {
+			expString = fmt::format("{} ({})", expString, sourceLabel);
 		}
 
 		TextMessage message(MESSAGE_EXPERIENCE, "You gained " + expString + (handleHazardExperience ? " (Hazard)" : ""));
