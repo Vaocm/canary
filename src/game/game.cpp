@@ -4102,10 +4102,23 @@ void Game::playerEquipItem(uint32_t playerId, uint16_t itemId, bool hasTier /* =
 	};
 	const auto equipOrigin = equipItem && equipItem->getParent() ? seOwnedContainer(equipItem->getParent()->getContainer()) : nullptr;
 
-	if (slotItem && slotItem->getID() == it.id && (!hasTier || slotItem->getTier() == tier)) {
+	// Soul Eater: an item that turned into its "in use" version when it was put on (ring of healing 3098 -> 3100, energy ring,
+	// skill rings...) counts as the same item, so the button takes it off instead of swapping in another one from the backpack.
+	const auto seIsSameEquip = [&it](uint16_t wornId) {
+		if (wornId == it.id) {
+			return true;
+		}
+		if (it.transformEquipTo != 0 && wornId == it.transformEquipTo) {
+			return true;
+		}
+		const ItemType &wornType = Item::items[wornId];
+		return wornType.transformDeEquipTo != 0 && wornType.transformDeEquipTo == it.id;
+	};
+
+	if (slotItem && seIsSameEquip(slotItem->getID()) && (!hasTier || slotItem->getTier() == tier)) {
 		// taking it off: back to the container it was equipped from, if we still know it
 		auto &origin = player->seEquipOrigin[slot];
-		const auto originContainer = origin.itemId == slotItem->getID() ? seOwnedContainer(origin.container.lock()) : nullptr;
+		const auto originContainer = (origin.itemId == slotItem->getID() || seIsSameEquip(origin.itemId)) ? seOwnedContainer(origin.container.lock()) : nullptr;
 		origin = {};
 		if (originContainer && seMoveToContainer(slotItem, originContainer)) {
 			ret = RETURNVALUE_NOERROR;
