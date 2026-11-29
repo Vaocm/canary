@@ -4456,8 +4456,11 @@ bool Player::hasCapacity(const std::shared_ptr<Item> &item, uint32_t count) cons
 	if (item->getTopParent().get() == this) {
 		// Soul Eater: the store inbox does not count on capacity, so an item taken out of it must fit
 		bool fromStoreInbox = false;
-		const auto &itemParent = item->getParent();
-		for (auto container = itemParent ? itemParent->getContainer() : nullptr; container; container = container->getParentContainer()) {
+		for (auto cylinder = item->getParent(); cylinder; cylinder = cylinder->getParent()) {
+			const auto &container = cylinder->getContainer();
+			if (!container) {
+				break; // reached the player
+			}
 			if (container->isStoreInbox()) {
 				fromStoreInbox = true;
 				break;
