@@ -993,6 +993,9 @@ void Player::updateInventoryWeight() {
 
 	inventoryWeight = 0;
 	for (int i = CONST_SLOT_FIRST; i <= CONST_SLOT_LAST; ++i) {
+		if (i == CONST_SLOT_STORE_INBOX) {
+			continue; // Soul Eater: the store inbox does not count on the player's capacity
+		}
 		const auto &item = inventory[i];
 		if (item) {
 			inventoryWeight += item->getWeight();
@@ -4441,8 +4444,23 @@ bool Player::hasCapacity(const std::shared_ptr<Item> &item, uint32_t count) cons
 		return false;
 	}
 
-	if (hasFlag(PlayerFlags_t::HasInfiniteCapacity) || item->getTopParent().get() == this) {
+	if (hasFlag(PlayerFlags_t::HasInfiniteCapacity)) {
 		return true;
+	}
+
+	if (item->getTopParent().get() == this) {
+		// Soul Eater: the store inbox does not count on capacity, so an item taken out of it must fit
+		bool fromStoreInbox = false;
+		const auto &itemParent = item->getParent();
+		for (auto container = itemParent ? itemParent->getContainer() : nullptr; container; container = container->getParentContainer()) {
+			if (container->isStoreInbox()) {
+				fromStoreInbox = true;
+				break;
+			}
+		}
+		if (!fromStoreInbox) {
+			return true;
+		}
 	}
 
 	uint32_t itemWeight = item->getContainer() != nullptr ? item->getWeight() : item->getBaseWeight();
