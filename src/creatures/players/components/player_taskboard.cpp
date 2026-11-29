@@ -2071,7 +2071,7 @@ void PlayerTaskBoard::claimReward() {
 	}
 	m_player.sendTextMessage(MESSAGE_EVENT_ADVANCE, fmt::format("You have claimed the reward of your bounty task: {} bounty points and 1 reroll token.", rewardPoints));
 	if (rewardXp > 0) {
-		m_player.addExperience(nullptr, rewardXp, true);
+		m_player.addExperience(nullptr, rewardXp, true, "Bounty Task");
 	}
 	save();
 	sendResources();
@@ -2423,7 +2423,7 @@ void PlayerTaskBoard::deliverItem(uint8_t slot) {
 	task.claimed = true;
 	const auto xp = TaskBoard::getLevelExperienceReward(m_player.getLevel());
 	m_player.sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have completed a weekly delivery task.");
-	m_player.addExperience(nullptr, xp, true);
+	m_player.addExperience(nullptr, xp, true, "Weekly Task");
 	onWeeklyTaskCompleted();
 	save();
 	sendWeeklyData();
@@ -2435,7 +2435,7 @@ void PlayerTaskBoard::completeKillTask(TaskBoard::WeeklyKillTask &task) {
 	}
 	task.rewarded = true;
 	m_player.sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have completed a weekly kill task.");
-	m_player.addExperience(nullptr, killTaskExperience(), true);
+	m_player.addExperience(nullptr, killTaskExperience(), true, "Weekly Task");
 	onWeeklyTaskCompleted();
 }
 
@@ -2561,7 +2561,7 @@ void PlayerTaskBoard::onMonsterKilled(const std::shared_ptr<MonsterType> &mType)
 			if (m_state.anyCurrent >= m_state.anyTotal && !m_state.anyRewarded) {
 				m_state.anyRewarded = true;
 				m_player.sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have completed a weekly kill task.");
-				m_player.addExperience(nullptr, killTaskExperience(), true);
+				m_player.addExperience(nullptr, killTaskExperience(), true, "Weekly Task");
 				onWeeklyTaskCompleted();
 			}
 		}
