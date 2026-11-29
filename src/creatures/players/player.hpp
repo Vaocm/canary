@@ -1620,7 +1620,8 @@ private:
 	void checkLootContainers(const std::shared_ptr<Container> &item);
 
 	void gainExperience(uint64_t exp, const std::shared_ptr<Creature> &target);
-	void addExperience(const std::shared_ptr<Creature> &target, uint64_t exp, bool sendText = false);
+	// sourceLabel (Soul Eater): shown after the gained-experience text, e.g. "Weekly Task" -> "... (Weekly Task)"
+	void addExperience(const std::shared_ptr<Creature> &target, uint64_t exp, bool sendText = false, const std::string &sourceLabel = "");
 	void removeExperience(uint64_t exp, bool sendText = false);
 
 	void updateInventoryWeight();
