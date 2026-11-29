@@ -11610,11 +11610,14 @@ void Player::forgeResourceConversion(ForgeAction_t actionType) {
 			return;
 		}
 
-		// Soul Eater: each increase raises the limit by 25 (capped at forgeMaxDust) and costs the current limit
-		// (100 -> 125 costs 100 dust, 125 -> 150 costs 125, ...). The client module game_forge shows the same numbers.
+		// Soul Eater: Tibia-style increase. The limit goes up to the next multiple of 20 above 100
+		// (100 -> 120 -> 140 ... capped at forgeMaxDust) and costs 25 dust at 100, +1 per 20
+		// (480 -> 500 costs 44, 500 -> 520 costs 45). The client module game_forge shows the same numbers.
 		const auto maxDust = static_cast<uint64_t>(g_configManager().getNumber(FORGE_MAX_DUST));
-		const auto step = std::min<uint64_t>(25, maxDust - dustLevel);
-		const auto upgradeCost = dustLevel;
+		const uint64_t stepsDone = dustLevel > 100 ? (dustLevel - 100) / 20 : 0;
+		const uint64_t nextLevel = std::min<uint64_t>(maxDust, 100 + (stepsDone + 1) * 20);
+		const auto step = nextLevel > dustLevel ? nextLevel - dustLevel : 1;
+		const uint64_t upgradeCost = 25 + stepsDone;
 		if (const auto dusts = getForgeDusts();
 		    upgradeCost > dusts) {
 			g_logger().error("[{}] Not enough dust", __FUNCTION__);
