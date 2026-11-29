@@ -614,6 +614,13 @@ ReturnValue Container::queryAdd(int32_t addIndex, const std::shared_ptr<Thing> &
 		return RETURNVALUE_ONLYAMMOINQUIVER;
 	}
 
+	// Soul Eater: the store inbox does not count on the player's capacity, so adding to it skips the capacity check
+	for (auto container = getContainer(); container; container = container->getParentContainer()) {
+		if (container->isStoreInbox()) {
+			return RETURNVALUE_NOERROR;
+		}
+	}
+
 	const std::shared_ptr<Cylinder> &topParent = getTopParent();
 	if (topParent != getContainer()) {
 		return topParent->queryAdd(INDEX_WHEREEVER, item, addCount, flags | FLAG_CHILDISOWNER, actor);
