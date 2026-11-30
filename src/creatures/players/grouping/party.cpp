@@ -695,12 +695,12 @@ void Party::shareExperience(uint64_t experience, const std::shared_ptr<Creature>
 	g_events().eventPartyOnShareExperience(getParty(), shareExperience);
 	g_callbacks().executeCallback(EventCallback_t::partyOnShareExperience, getParty(), std::ref(shareExperience));
 
+	// Soul Eater: no stamina boost here. Player:onGainExperience (data/events/scripts/player.lua) already applies each
+	// player's stamina (happy hours / low stamina), so multiplying here counted it twice for shared experience.
 	for (const auto &member : getMembers()) {
-		const auto memberStaminaBoost = static_cast<float>(member->getStaminaXpBoost()) / 100;
-		member->onGainSharedExperience(shareExperience * memberStaminaBoost, target);
+		member->onGainSharedExperience(shareExperience, target);
 	}
-	const auto leaderStaminaBoost = static_cast<float>(leader->getStaminaXpBoost()) / 100;
-	leader->onGainSharedExperience(shareExperience * leaderStaminaBoost, target);
+	leader->onGainSharedExperience(shareExperience, target);
 }
 
 bool Party::canUseSharedExperience(const std::shared_ptr<Player> &player) {
