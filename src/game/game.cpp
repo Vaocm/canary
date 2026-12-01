@@ -7160,6 +7160,7 @@ void Game::playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t ou
 			playerAttachedEffects.diswing();
 		}
 		player->detachEffectById(playerAttachedEffects.getCurrentWing());
+		playerAttachedEffects.setCurrentWing(0); // Soul Eater: forget it, or it is attached again on the next login
 		playerAttachedEffects.setWasWinged(false);
 	}
 	// Effect
@@ -7177,6 +7178,7 @@ void Game::playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t ou
 			playerAttachedEffects.diseffect();
 		}
 		player->detachEffectById(playerAttachedEffects.getCurrentEffect());
+		playerAttachedEffects.setCurrentEffect(0); // Soul Eater: forget it, or it is attached again on the next login
 		playerAttachedEffects.setWasEffected(false);
 	}
 
@@ -7195,6 +7197,7 @@ void Game::playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t ou
 			playerAttachedEffects.disaura();
 		}
 		player->detachEffectById(playerAttachedEffects.getCurrentAura());
+		playerAttachedEffects.setCurrentAura(0); // Soul Eater: forget it, or it is attached again on the next login
 		playerAttachedEffects.setWasAuraed(false);
 	}
 	// Shaders
