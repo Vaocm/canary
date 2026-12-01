@@ -2150,7 +2150,9 @@ void ProtocolGame::parseFightModes(NetworkMessage &msg) {
 	uint8_t rawFightMode = msg.getByte(); // 1 - offensive, 2 - balanced, 3 - defensive
 	uint8_t rawChaseMode = msg.getByte(); // 0 - stand while fightning, 1 - chase opponent
 	uint8_t rawSecureMode = msg.getByte(); // 0 - can't attack unmarked, 1 - can attack unmarked
-	// uint8_t rawPvpMode = msg.getByte(); // pvp mode introduced in 10.0
+	// pvp mode (10.0+): 0 dove, 1 white hand, 2 yellow hand, 3 red fist. Soul Eater: used by Player::canHarmWithPvpMode;
+	// the client sends red fist (classic) while its expert mode is off.
+	const uint8_t rawPvpMode = msg.canRead(1) ? msg.getByte() : static_cast<uint8_t>(PVP_MODE_RED_FIST);
 
 	FightMode_t fightMode;
 	if (rawFightMode == 1) {
@@ -2161,7 +2163,7 @@ void ProtocolGame::parseFightModes(NetworkMessage &msg) {
 		fightMode = FIGHTMODE_DEFENSE;
 	}
 
-	g_game().playerSetFightModes(player->getID(), fightMode, rawChaseMode != 0, rawSecureMode != 0);
+	g_game().playerSetFightModes(player->getID(), fightMode, rawChaseMode != 0, rawSecureMode != 0, rawPvpMode <= PVP_MODE_RED_FIST ? static_cast<PvpMode_t>(rawPvpMode) : PVP_MODE_RED_FIST);
 }
 
 void ProtocolGame::parseAttack(NetworkMessage &msg) {
@@ -7584,7 +7586,7 @@ void ProtocolGame::sendFightModes() {
 	msg.addByte(player->fightMode);
 	msg.addByte(player->chaseMode);
 	msg.addByte(player->secureMode);
-	msg.addByte(PVP_MODE_DOVE);
+	msg.addByte(player->pvpMode);
 	writeToOutputBuffer(msg);
 }
 
