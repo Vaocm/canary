@@ -436,6 +436,12 @@ public:
 	std::shared_ptr<ProtocolGame> getClient() const;
 
 	bool hasSecureMode() const;
+	PvpMode_t getPvpMode() const {
+		return pvpMode;
+	}
+	// Soul Eater PvP modes: may this player hurt the other player `target`?
+	// primary = target is the one aimed at (attack target, rune/spell target), not a bystander caught in an area.
+	bool canHarmWithPvpMode(const std::shared_ptr<Player> &target, bool primary);
 
 	void setParty(std::shared_ptr<Party> newParty);
 	std::shared_ptr<Party> getParty() const;
@@ -782,6 +788,7 @@ public:
 	void setChaseMode(bool mode);
 	void setFightMode(FightMode_t mode);
 	void setSecureMode(bool mode);
+	void setPvpMode(PvpMode_t mode);
 
 	Faction_t getFaction() const override;
 
@@ -1901,6 +1908,7 @@ private:
 
 	bool chaseMode = false;
 	bool secureMode = true;
+	PvpMode_t pvpMode = PVP_MODE_RED_FIST; // red fist = classic: only the secure mode (PvP button) decides
 	bool inMarket = false;
 	bool wasMounted = false;
 	bool ghostMode = false;
