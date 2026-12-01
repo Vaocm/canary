@@ -563,10 +563,11 @@ bool WeaponMelee::useWeapon(const std::shared_ptr<Player> &player, const std::sh
 			const auto &firstTile = g_game().map.getTile(firstCleaveTargetPos.x, firstCleaveTargetPos.y, firstCleaveTargetPos.z);
 			const auto &secondTile = g_game().map.getTile(secondCleaveTargetPos.x, secondCleaveTargetPos.y, secondCleaveTargetPos.z);
 
+			// Soul Eater PvP modes: cleave only hurts the players the PvP mode allows (Player::canHarmWithPvpMode)
 			if (firstTile) {
 				if (const CreatureVector* tileCreatures = firstTile->getCreatures()) {
 					for (const auto &tileCreature : *tileCreatures) {
-						if (tileCreature->getMonster() || (tileCreature->getPlayer() && !player->hasSecureMode())) {
+						if (tileCreature->getMonster() || (tileCreature->getPlayer() && player->canHarmWithPvpMode(tileCreature->getPlayer(), false))) {
 							internalUseWeapon(player, item, tileCreature, damageModifier, cleavePercent);
 						}
 					}
@@ -575,7 +576,7 @@ bool WeaponMelee::useWeapon(const std::shared_ptr<Player> &player, const std::sh
 			if (secondTile) {
 				if (const CreatureVector* tileCreatures = secondTile->getCreatures()) {
 					for (const auto &tileCreature : *tileCreatures) {
-						if (tileCreature->getMonster() || (tileCreature->getPlayer() && !player->hasSecureMode())) {
+						if (tileCreature->getMonster() || (tileCreature->getPlayer() && player->canHarmWithPvpMode(tileCreature->getPlayer(), false))) {
 							internalUseWeapon(player, item, tileCreature, damageModifier, cleavePercent);
 						}
 					}
