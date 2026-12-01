@@ -6358,11 +6358,18 @@ void Player::onCombatRemoveCondition(const std::shared_ptr<Condition> &condition
 		if (!canDoAction()) {
 			const uint32_t delay = getNextActionTime();
 			const int32_t ticks = delay - (delay % EVENT_CREATURE_THINK_INTERVAL);
-			if (ticks < 0 || condition->getType() == CONDITION_PARALYZE) {
+			if (condition->getType() == CONDITION_PARALYZE) {
+				removeCondition(condition->getType(), condition->getId());
+			} else if (ticks < 0) {
 				removeCondition(condition);
 			} else {
 				condition->setTicks(ticks);
 			}
+		} else if (condition->getType() == CONDITION_PARALYZE) {
+			// Soul Eater: a healing spell cast while walking paralyzed removes the paralyze at the end of the current
+			// step (Creature::removeCondition by type waits for it), not in the middle of it; a speed change mid-step
+			// makes the client's walk stutter
+			removeCondition(condition->getType(), condition->getId());
 		} else {
 			removeCondition(condition);
 		}
