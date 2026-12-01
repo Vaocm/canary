@@ -689,10 +689,11 @@ bool Spell::playerRuneSpellCheck(const std::shared_ptr<Player> &player, const Po
 		return false;
 	}
 
-	if (aggressive && needTarget && topVisibleCreature && player->hasSecureMode()) {
+	// Soul Eater PvP modes (Player::canHarmWithPvpMode): the rune's target is the one aimed at
+	if (aggressive && needTarget && topVisibleCreature) {
 		const auto &targetPlayer = topVisibleCreature->getPlayer();
-		if (targetPlayer && targetPlayer != player && player->getSkullClient(targetPlayer) == SKULL_NONE && !Combat::isInPvpZone(player, targetPlayer)) {
-			player->sendCancelMessage(RETURNVALUE_TURNSECUREMODETOATTACKUNMARKEDPLAYERS);
+		if (targetPlayer && targetPlayer != player && !player->canHarmWithPvpMode(targetPlayer, true)) {
+			player->sendCancelMessage(player->hasSecureMode() ? RETURNVALUE_TURNSECUREMODETOATTACKUNMARKEDPLAYERS : RETURNVALUE_YOUMAYNOTATTACKTHISPLAYER);
 			g_game().addMagicEffect(player->getPosition(), CONST_ME_POFF);
 			return false;
 		}
