@@ -399,6 +399,8 @@ private:
 	void getFormulaValues(int32_t var, int32_t &min, int32_t &max) const;
 
 	int32_t speedDelta;
+	// Soul Eater: true while a haste's speed bonus waits for the current paralyzed step to finish (see startCondition)
+	bool speedPending = false;
 
 	// formula variables
 	float mina = 0.0f;
