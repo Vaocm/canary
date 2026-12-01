@@ -7308,17 +7308,8 @@ void Game::playerSay(uint32_t playerId, uint16_t channelId, SpeakClasses type, c
 }
 
 bool Game::playerSaySpell(const std::shared_ptr<Player> &player, SpeakClasses type, const std::string &text) {
-	if (player->walkExhausted()) {
-		// Soul Eater: a paralyzed player who is walking can still cast healing and support spells (heals, haste);
-		// every other spell keeps the walk exhaust and has to wait for the step to finish
-		std::string spellWords = text;
-		trimString(spellWords);
-		const auto &instantSpell = g_spells().getInstantSpell(spellWords);
-		if (!instantSpell || (instantSpell->getGroup() != SPELLGROUP_HEALING && instantSpell->getGroup() != SPELLGROUP_SUPPORT)) {
-			return true;
-		}
-	}
-
+	// Soul Eater: no walk exhaust here, so a paralyzed player who is walking can cast spells and talk like anyone else
+	// (paralyze still slows walking; spell cooldowns still apply)
 	std::string words = text;
 	TalkActionResult_t result = g_talkActions().checkPlayerCanSayTalkAction(player, type, words);
 	if (result == TALKACTION_BREAK) {
