@@ -12083,6 +12083,29 @@ void Player::onCreatureAppear(const std::shared_ptr<Creature> &creature, bool is
 
 		updateRegeneration();
 
+		// Soul Eater: the wing, aura and effect picked in the Outfit window are kept in storages, but nothing attached
+		// them again after login, so the player's own client (and anyone who had not seen them before) lost them on relog.
+		// Re-attach the ones the player still owns. The detach first clears a copy that other clients may still have
+		// cached from before the relog, so it is not drawn twice.
+		{
+			const auto self = static_self_cast<Player>();
+			auto &playerEffects = attachedEffects();
+			const auto &allEffects = g_game().getAttachedEffects();
+			const auto restoreAttached = [&](uint16_t id) {
+				g_game().sendDetachEffect(self, id);
+				attachEffectById(id);
+			};
+			if (const auto &wing = allEffects->getWingByID(playerEffects.getCurrentWing()); wing && playerEffects.hasWing(wing)) {
+				restoreAttached(wing->id);
+			}
+			if (const auto &aura = allEffects->getAuraByID(playerEffects.getCurrentAura()); aura && playerEffects.hasAura(aura)) {
+				restoreAttached(aura->id);
+			}
+			if (const auto &effect = allEffects->getEffectByID(playerEffects.getCurrentEffect()); effect && playerEffects.hasEffect(effect)) {
+				restoreAttached(effect->id);
+			}
+		}
+
 		const auto &bed = g_game().getBedBySleeper(guid);
 		if (bed) {
 			bed->wakeUp(static_self_cast<Player>());
