@@ -6146,6 +6146,53 @@ void Player::setSecureMode(bool mode) {
 	secureMode = mode;
 }
 
+void Player::setPvpMode(PvpMode_t mode) {
+	pvpMode = mode <= PVP_MODE_RED_FIST ? mode : PVP_MODE_RED_FIST;
+}
+
+// Soul Eater PvP modes. A player is "marked" for us when the client shows a skull on him for us
+// (he attacked us, he has a white/red/black skull, he killed us, ...). With the white hand, players
+// who attacked one of our party members count as marked too.
+//   PvP button off (secure mode on): only marked players can be hurt, directly or by area attacks.
+//   PvP button on:  dove / white hand: still only marked players;
+//                   yellow hand: anyone can be attacked directly, but area attacks only hurt marked players
+//                                and the one aimed at;
+//                   red fist: everyone (the classic behaviour; the client sends it when expert mode is off).
+bool Player::canHarmWithPvpMode(const std::shared_ptr<Player> &target, bool primary) {
+	if (!target || target.get() == this || Combat::isInPvpZone(getPlayer(), target)) {
+		return true;
+	}
+
+	if (getSkullClient(target) != SKULL_NONE) {
+		return true;
+	}
+
+	if (pvpMode == PVP_MODE_WHITE_HAND && m_party) {
+		if (const auto &leader = m_party->getLeader(); leader && leader.get() != this && target->hasAttacked(leader)) {
+			return true;
+		}
+		for (const auto &member : m_party->getMembers()) {
+			if (member && member.get() != this && target->hasAttacked(member)) {
+				return true;
+			}
+		}
+	}
+
+	if (secureMode) {
+		return false;
+	}
+
+	switch (pvpMode) {
+		case PVP_MODE_DOVE:
+		case PVP_MODE_WHITE_HAND:
+			return false;
+		case PVP_MODE_YELLOW_HAND:
+			return primary;
+		default:
+			return true;
+	}
+}
+
 Faction_t Player::getFaction() const {
 	return faction;
 }
