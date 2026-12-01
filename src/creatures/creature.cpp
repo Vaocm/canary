@@ -1124,7 +1124,19 @@ void Creature::onAddCondition(ConditionType_t type) {
 	if (type == CONDITION_PARALYZE && hasCondition(CONDITION_HASTE)) {
 		removeCondition(CONDITION_HASTE);
 	} else if (type == CONDITION_HASTE && hasCondition(CONDITION_PARALYZE)) {
-		removeCondition(CONDITION_PARALYZE);
+		if (getPlayer()) {
+			// Soul Eater: a paralyzed player can cast haste while walking; remove the paralyze at the end of the
+			// current step (removeCondition by type and id waits for it), a speed change mid-step makes the client stutter
+			std::vector<ConditionId_t> paralyzeIds;
+			for (const auto &condition : getConditionsByType(CONDITION_PARALYZE)) {
+				paralyzeIds.emplace_back(condition->getId());
+			}
+			for (const auto conditionId : paralyzeIds) {
+				removeCondition(CONDITION_PARALYZE, conditionId);
+			}
+		} else {
+			removeCondition(CONDITION_PARALYZE);
+		}
 	}
 }
 
