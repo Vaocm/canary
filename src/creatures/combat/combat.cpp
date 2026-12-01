@@ -404,8 +404,10 @@ ReturnValue Combat::canTargetCreature(const std::shared_ptr<Player> &player, con
 			return RETURNVALUE_YOUMAYNOTATTACKTHISPLAYER;
 		}
 
-		if (player->hasSecureMode() && !Combat::isInPvpZone(player, target) && player->getSkullClient(target->getPlayer()) == SKULL_NONE) {
-			return RETURNVALUE_TURNSECUREMODETOATTACKUNMARKEDPLAYERS;
+		// Soul Eater PvP modes (see Player::canHarmWithPvpMode): unmarked players need the PvP button on,
+		// and the dove / white hand never allow them.
+		if (!player->canHarmWithPvpMode(target->getPlayer(), true)) {
+			return player->hasSecureMode() ? RETURNVALUE_TURNSECUREMODETOATTACKUNMARKEDPLAYERS : RETURNVALUE_YOUMAYNOTATTACKTHISPLAYER;
 		}
 	}
 
@@ -1580,6 +1582,17 @@ bool Combat::doCombat(const std::shared_ptr<Creature> &caster, const Position &p
 	return true;
 }
 
+// Soul Eater PvP modes: a player's area attack skips the players his PvP mode protects (Player::canHarmWithPvpMode).
+// The one aimed at (his attack target, or whoever stands on the target tile) counts as primary.
+static bool pvpModeAllowsAreaHit(const std::shared_ptr<Player> &casterPlayer, const std::shared_ptr<Creature> &creature, const Position &toPos) {
+	const auto &targetPlayer = creature ? creature->getPlayer() : nullptr;
+	if (!casterPlayer || !targetPlayer) {
+		return true;
+	}
+	const bool primary = casterPlayer->getAttackedCreature() == creature || targetPlayer->getPosition() == toPos;
+	return casterPlayer->canHarmWithPvpMode(targetPlayer, primary);
+}
+
 void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position &origin, const Position &toPos, const std::unique_ptr<AreaCombat> &area, const CombatParams &params, const CombatFunction &func, CombatDamage* data) {
 	std::vector<std::shared_ptr<Tile>> tileList;
 
@@ -1635,7 +1648,7 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 					}
 				}
 
-				if (!params.aggressive || (caster != creature && Combat::canDoCombat(caster, creature, params.aggressive) == RETURNVALUE_NOERROR)) {
+				if (!params.aggressive || (caster != creature && Combat::canDoCombat(caster, creature, params.aggressive) == RETURNVALUE_NOERROR && pvpModeAllowsAreaHit(casterPlayer, creature, toPos))) {
 					affectedTargets.push_back(creature);
 				}
 			}
@@ -1689,7 +1702,7 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 					}
 				}
 
-				if (!params.aggressive || (caster != creature && Combat::canDoCombat(caster, creature, params.aggressive) == RETURNVALUE_NOERROR)) {
+				if (!params.aggressive || (caster != creature && Combat::canDoCombat(caster, creature, params.aggressive) == RETURNVALUE_NOERROR && pvpModeAllowsAreaHit(casterPlayer, creature, toPos))) {
 					// Wheel of destiny update beam mastery damage
 					if (casterPlayer) {
 						casterPlayer->wheel().updateBeamMasteryDamage(tmpDamage, beamAffectedTotal, beamAffectedCurrent);
