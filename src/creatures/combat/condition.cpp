@@ -2531,6 +2531,30 @@ bool ConditionSpeed::startCondition(std::shared_ptr<Creature> creature) {
 		}
 	}
 
+	// Soul Eater: a paralyzed player can cast while walking, so a haste can arrive in the middle of a slow step.
+	// Changing the speed mid-step makes the client's walk stutter, so the bonus waits until that step has finished
+	// (the paralyze itself is also removed only at the end of the step, see Creature::removeCondition).
+	if (conditionType == CONDITION_HASTE && creature->getPlayer() && creature->hasCondition(CONDITION_PARALYZE)) {
+		const int32_t walkDelay = creature->getWalkDelay();
+		if (walkDelay > 0) {
+			speedPending = true;
+			g_dispatcher().scheduleEvent(
+				static_cast<uint32_t>(walkDelay),
+				[weakCondition = std::weak_ptr<ConditionSpeed>(static_self_cast<ConditionSpeed>()), weakCreature = std::weak_ptr<Creature>(creature)] {
+					const auto condition = weakCondition.lock();
+					const auto target = weakCreature.lock();
+					if (!condition || !target || !condition->speedPending) {
+						return;
+					}
+					condition->speedPending = false;
+					g_game().changeSpeed(target, condition->speedDelta);
+				},
+				"ConditionSpeed::delayedHaste"
+			);
+			return true;
+		}
+	}
+
 	g_game().changeSpeed(creature, speedDelta);
 	return true;
 }
@@ -2540,6 +2564,11 @@ bool ConditionSpeed::executeCondition(const std::shared_ptr<Creature> &creature,
 }
 
 void ConditionSpeed::endCondition(std::shared_ptr<Creature> creature) {
+	if (speedPending) {
+		// the bonus was never applied, so there is nothing to take back; the scheduled task sees this and does nothing
+		speedPending = false;
+		return;
+	}
 	g_game().changeSpeed(creature, -speedDelta);
 }
 
@@ -2589,7 +2618,8 @@ void ConditionSpeed::addCondition(std::shared_ptr<Creature> creature, const std:
 	}
 
 	int32_t newSpeedChange = (speedDelta - oldSpeedDelta);
-	if (newSpeedChange != 0) {
+	// Soul Eater: while the bonus is still waiting (see startCondition) the scheduled task applies the new speedDelta
+	if (newSpeedChange != 0 && !speedPending) {
 		g_game().changeSpeed(creature, newSpeedChange);
 	}
 }
