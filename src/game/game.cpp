@@ -7145,6 +7145,20 @@ void Game::playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t ou
 	}
 
 	auto &playerAttachedEffects = player->attachedEffects();
+	// Soul Eater: Creature::detachEffectById only tells the clients when the id is in the creature's list. A wing, aura
+	// or effect kept from before a relog was not in that list, so taking it off (or switching it) left it on other
+	// players' screens. Always send the detach for the old id.
+	const auto detachAttached = [&](uint16_t id) {
+		if (id == 0) {
+			return;
+		}
+		const auto &attachedList = player->getAttachedEffectList();
+		if (std::ranges::find(attachedList, id) != attachedList.end()) {
+			player->detachEffectById(id);
+		} else {
+			sendDetachEffect(player, id);
+		}
+	};
 	// Wings
 	if (outfit.lookWing != 0) {
 		const auto &wing = m_attachedEffects->getWingByID(outfit.lookWing);
@@ -7152,14 +7166,14 @@ void Game::playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t ou
 			return;
 		}
 
-		player->detachEffectById(playerAttachedEffects.getCurrentWing());
+		detachAttached(playerAttachedEffects.getCurrentWing());
 		playerAttachedEffects.setCurrentWing(wing->id);
 		player->attachEffectById(wing->id);
 	} else {
 		if (playerAttachedEffects.isWinged()) {
 			playerAttachedEffects.diswing();
 		}
-		player->detachEffectById(playerAttachedEffects.getCurrentWing());
+		detachAttached(playerAttachedEffects.getCurrentWing());
 		playerAttachedEffects.setCurrentWing(0); // Soul Eater: forget it, or it is attached again on the next login
 		playerAttachedEffects.setWasWinged(false);
 	}
@@ -7170,14 +7184,14 @@ void Game::playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t ou
 			return;
 		}
 
-		player->detachEffectById(playerAttachedEffects.getCurrentEffect());
+		detachAttached(playerAttachedEffects.getCurrentEffect());
 		playerAttachedEffects.setCurrentEffect(effect->id);
 		player->attachEffectById(effect->id);
 	} else {
 		if (playerAttachedEffects.isEffected()) {
 			playerAttachedEffects.diseffect();
 		}
-		player->detachEffectById(playerAttachedEffects.getCurrentEffect());
+		detachAttached(playerAttachedEffects.getCurrentEffect());
 		playerAttachedEffects.setCurrentEffect(0); // Soul Eater: forget it, or it is attached again on the next login
 		playerAttachedEffects.setWasEffected(false);
 	}
@@ -7189,14 +7203,14 @@ void Game::playerChangeOutfit(const std::shared_ptr<Player> &player, Outfit_t ou
 			return;
 		}
 
-		player->detachEffectById(playerAttachedEffects.getCurrentAura());
+		detachAttached(playerAttachedEffects.getCurrentAura());
 		playerAttachedEffects.setCurrentAura(aura->id);
 		player->attachEffectById(aura->id);
 	} else {
 		if (playerAttachedEffects.isAuraed()) {
 			playerAttachedEffects.disaura();
 		}
-		player->detachEffectById(playerAttachedEffects.getCurrentAura());
+		detachAttached(playerAttachedEffects.getCurrentAura());
 		playerAttachedEffects.setCurrentAura(0); // Soul Eater: forget it, or it is attached again on the next login
 		playerAttachedEffects.setWasAuraed(false);
 	}
