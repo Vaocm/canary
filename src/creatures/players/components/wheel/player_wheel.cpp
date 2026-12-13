@@ -2021,13 +2021,9 @@ uint8_t PlayerWheel::getOptions(uint32_t ownerId) const {
 		return 0;
 	}
 
-	// Check if is in the temple range (we assume the temple is within the range of 10 sqms)
+	// Soul Eater: the wheel can be changed on any protection zone tile (temple, depot, house, boat...)
 	if (m_player.getZoneType() == ZONE_PROTECTION) {
-		for (const auto &[townid, town] : g_game().map.towns.getTowns()) {
-			if (Position::areInRange<1, 10>(town->getTemplePosition(), m_player.getPosition())) {
-				return 1;
-			}
-		}
+		return 1;
 	}
 
 	return 2;
