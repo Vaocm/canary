@@ -1613,9 +1613,15 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 
 	// Creates a vector to store slot information in order.
 	std::vector<SlotInfo> sortedTable;
+	// Soul Eater: outside a protection zone points can only be added, never removed or reset
+	const bool inProtectionZone = m_player.getZoneType() == ZONE_PROTECTION;
+	bool removesPoints = false;
 	// Iterates over all slots, getting the points for each slot from the message. If the slot points exceed
 	for (auto slot : magic_enum::enum_values<WheelSlots_t>()) {
 		auto slotPoints = msg.get<uint16_t>(); // Points per Slot
+		if (!inProtectionZone && slotPoints < getPointsBySlotType(slot)) {
+			removesPoints = true;
+		}
 		auto maxPointsPerSlot = getMaxPointsPerSlot(static_cast<WheelSlots_t>(slot));
 		if (slotPoints > maxPointsPerSlot) {
 			m_player.sendTextMessage(MESSAGE_TRADE, "Something went wrong, try relogging and try again or contact and adminstrator");
@@ -1631,6 +1637,12 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 
 		// The slot information is then added to the vector in order.
 		sortedTable.emplace_back(order, enumToValue(slot), slotPoints);
+	}
+
+	if (removesPoints) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "You can only remove or reset Wheel of Destiny points inside a protection zone.");
+		sendOpenWheelWindow(m_player.getID());
+		return;
 	}
 
 	// After iterating over all slots, the vector is sorted according to the slot order.
