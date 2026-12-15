@@ -14,6 +14,7 @@ class Item;
 class Decay {
 public:
 	Decay() = default;
+	~Decay();
 
 	Decay(const Decay &) = delete;
 	void operator=(const Decay &) = delete;
@@ -30,6 +31,8 @@ private:
 	uint32_t eventId { 0 };
 	// order is important, so we use an std::map
 	std::map<int64_t, std::vector<std::shared_ptr<Item>>> decayMap;
+	// Soul Eater (#356): start/stop can run on other threads (player deleted after a background save) and call each other
+	std::recursive_mutex decayMutex;
 };
 
 constexpr auto g_decay = Decay::getInstance;
