@@ -18,10 +18,21 @@ Decay &Decay::getInstance() {
 	return inject<Decay>();
 }
 
+// Soul Eater (#356): decay timers are also stopped from other threads (a player object deleted after a background save)
+// and while the server shuts down. decayMutex keeps decayMap consistent; after the Decay object is gone (process exit)
+// stop/start calls are ignored instead of touching freed memory (crashes in stopDecay on 8, 9, 14 and 15 Dec).
+static std::atomic<bool> s_decayDestroyed { false };
+
+Decay::~Decay() {
+	s_decayDestroyed = true;
+}
+
 void Decay::startDecay(const std::shared_ptr<Item> &item) {
-	if (!item) {
+	if (!item || s_decayDestroyed) {
 		return;
 	}
+
+	std::unique_lock<std::recursive_mutex> lock(decayMutex);
 
 	const auto decayState = item->getDecaying();
 	if (decayState == DECAYING_STOPPING || (!item->canDecay() && decayState == DECAYING_TRUE)) {
@@ -37,6 +48,7 @@ void Decay::startDecay(const std::shared_ptr<Item> &item) {
 
 	const auto duration = item->getAttribute<int64_t>(ItemAttribute_t::DURATION);
 	if (duration <= 0 && item->hasAttribute(ItemAttribute_t::DURATION)) {
+		lock.unlock();
 		internalDecayItem(item);
 		return;
 	}
@@ -67,15 +79,23 @@ void Decay::startDecay(const std::shared_ptr<Item> &item) {
 }
 
 void Decay::stopDecay(const std::shared_ptr<Item> &item) {
-	if (!item) {
+	if (!item || s_decayDestroyed) {
 		return;
 	}
+
+	std::scoped_lock<std::recursive_mutex> lock(decayMutex);
 	if (item->hasAttribute(ItemAttribute_t::DECAYSTATE)) {
 		const auto timestamp = item->getAttribute<int64_t>(ItemAttribute_t::DURATION_TIMESTAMP);
 		if (item->hasAttribute(ItemAttribute_t::DURATION_TIMESTAMP)) {
 			const auto it = decayMap.find(timestamp);
 			if (it != decayMap.end()) {
 				auto &decayItems = it->second;
+				if (decayItems.empty()) {
+					// never read the first entry of an empty list
+					decayMap.erase(it);
+					item->removeAttribute(ItemAttribute_t::DURATION_TIMESTAMP);
+					return;
+				}
 
 				size_t i = 0;
 				const size_t end = decayItems.size();
@@ -116,14 +136,18 @@ void Decay::stopDecay(const std::shared_ptr<Item> &item) {
 }
 
 void Decay::checkDecay() {
+	if (s_decayDestroyed) {
+		return;
+	}
+
 	const int64_t timestamp = OTSYS_TIME();
 
 	std::vector<std::shared_ptr<Item>> tempItems;
 	tempItems.reserve(32); // Small preallocation
 
+	std::unique_lock<std::recursive_mutex> lock(decayMutex);
 	auto it = decayMap.begin();
-	const auto end = decayMap.end();
-	while (it != end) {
+	while (it != decayMap.end()) {
 		if (it->first > timestamp) {
 			break;
 		}
@@ -136,6 +160,7 @@ void Decay::checkDecay() {
 		}
 		it = decayMap.erase(it);
 	}
+	lock.unlock();
 
 	for (const auto &item : tempItems) {
 		if (!item->canDecay()) {
@@ -147,9 +172,12 @@ void Decay::checkDecay() {
 		}
 	}
 
-	if (it != end) {
+	// the items above can add or remove timers, so read the map again (the old iterator may point to an erased entry)
+	lock.lock();
+	if (!decayMap.empty()) {
+		g_dispatcher().stopEvent(eventId);
 		eventId = g_dispatcher().scheduleEvent(
-			std::max<int32_t>(SCHEDULER_MINTICKS, static_cast<int32_t>(it->first - timestamp)), [this] { checkDecay(); }, "Decay::checkDecay"
+			std::max<int32_t>(SCHEDULER_MINTICKS, static_cast<int32_t>(decayMap.begin()->first - timestamp)), [this] { checkDecay(); }, "Decay::checkDecay"
 		);
 	}
 }
