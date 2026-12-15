@@ -12216,9 +12216,7 @@ void Player::onCreatureAppear(const std::shared_ptr<Creature> &creature, bool is
 			sendBlessStatus();
 		}
 
-		if (getCurrentMount() != 0) {
-			toggleMount(true);
-		}
+		// Soul Eater: like Tibia, players log in on foot; the chosen mount stays remembered for the Mount button.
 
 		g_game().changePlayerSpeed(static_self_cast<Player>(), 0);
 	}
