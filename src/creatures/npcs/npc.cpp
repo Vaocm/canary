@@ -132,7 +132,8 @@ namespace {
 	}
 
 	[[nodiscard]] bool isInvalidItemForNpcSell(const std::shared_ptr<Item> &item, uint16_t itemId) {
-		return !item || item->getID() != itemId || item->getTier() > 0 || item->hasImbuements();
+		// Soul Eater: guild hall items (custom attribute se_guild_item) can never be sold to NPCs
+		return !item || item->getID() != itemId || item->getTier() > 0 || item->hasImbuements() || item->getCustomAttribute("se_guild_item") != nullptr;
 	}
 
 	[[nodiscard]] uint32_t consumeSellableAmount(uint32_t &remaining, uint32_t itemAmount) {
@@ -845,7 +846,7 @@ void Npc::onPlayerSellAllLoot(const std::shared_ptr<Player> &player, bool ignore
 			continue;
 		}
 
-		if (item->getTier() > 0 || item->hasImbuements()) {
+		if (item->getTier() > 0 || item->hasImbuements() || item->getCustomAttribute("se_guild_item") != nullptr) {
 			continue;
 		}
 
