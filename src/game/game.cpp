@@ -2303,7 +2303,11 @@ ReturnValue Game::checkMoveItemToCylinder(const std::shared_ptr<Player> &player,
 				}
 			}
 
-			if (item->isStoreItem() && !house) {
+			// Soul Eater (#373): guild hall copies (data/scripts/systems/guild_hall.lua: x/y 2050-3049, floor 9) take store
+			// decorations like a house floor does; the Lua move rules (Player:onMoveItem) decide what may be placed there.
+			const Position &toTilePos = toHouseTile->getPosition();
+			const bool isGuildHallTile = toTilePos.z == 9 && toTilePos.x >= 2050 && toTilePos.x < 3050 && toTilePos.y >= 2050 && toTilePos.y < 3050;
+			if (item->isStoreItem() && !house && !isGuildHallTile) {
 				return RETURNVALUE_ITEMCANNOTBEMOVEDTHERE;
 			}
 		}
