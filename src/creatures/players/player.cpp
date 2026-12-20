@@ -11149,8 +11149,8 @@ void Player::triggerTranscendence() {
 	}
 }
 
-// Soul Eater: forge slot of an item type, with two-handed weapons counted as hand items (same as the
-// forge window list in ProtocolGame::sendOpenForge)
+// Soul Eater: forge slot of an item type, with two-handed weapons counted as hand items (same grouping as
+// the forge window lists in ProtocolGame::sendOpenForge)
 static uint16_t seForgeSlot(uint16_t itemId) {
 	uint16_t slot = Item::items[itemId].slotPosition;
 	if ((slot & SLOTP_TWO_HAND) != 0) {
