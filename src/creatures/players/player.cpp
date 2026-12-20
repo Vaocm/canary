@@ -11149,6 +11149,16 @@ void Player::triggerTranscendence() {
 	}
 }
 
+// Soul Eater: forge slot of an item type, with two-handed weapons counted as hand items (same as the
+// forge window list in ProtocolGame::sendOpenForge)
+static uint16_t seForgeSlot(uint16_t itemId) {
+	uint16_t slot = Item::items[itemId].slotPosition;
+	if ((slot & SLOTP_TWO_HAND) != 0) {
+		slot = SLOTP_HAND;
+	}
+	return slot;
+}
+
 // Forge system
 void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint8_t tier, uint16_t secondItemId, bool success, bool reduceTierLoss, bool convergence, uint8_t bonus, uint8_t coreCount) {
 	if (getFreeBackpackSlots() == 0) {
@@ -11173,6 +11183,21 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 		g_logger().error("[Log 2] Player with name {} failed to fuse item with id {}", getName(), secondItemId);
 		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 		return;
+	}
+
+	// Soul Eater: the server checks what the forge window already enforces, so a modified client can't fuse
+	// unrelated items. Normal fusion: two of the same item. Convergence: two class 4 items of the same slot.
+	{
+		bool itemsMatch = firstItemId == secondItemId;
+		if (convergence) {
+			itemsMatch = firstForgingItem->getClassification() == 4 && secondForgingItem->getClassification() == 4
+				&& seForgeSlot(firstItemId) == seForgeSlot(secondItemId);
+		}
+		if (!itemsMatch) {
+			g_logger().warn("[{}] Player {} tried to fuse non-matching items {} and {} (convergence {})", __FUNCTION__, getName(), firstItemId, secondItemId, convergence);
+			sendForgeError(RETURNVALUE_NOTPOSSIBLE);
+			return;
+		}
 	}
 
 	// Pre-validate all resources before mutating player inventory.
@@ -11468,6 +11493,16 @@ void Player::forgeTransferItemTier(ForgeAction_t actionType, uint16_t donorItemI
 	if (!receiveItem) {
 		g_logger().error("[Log 2] Player with name {} failed to transfer item with id {}", getName(), receiveItemId);
 		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
+		return;
+	}
+
+	// Soul Eater: the receiver must have the donor's class and slot (class 4 for convergence), as the forge
+	// window lists them; a modified client could otherwise move a tier onto any item.
+	if (const auto donorClass = donorItem->getClassification();
+	    donorClass == 0 || receiveItem->getClassification() != donorClass
+	    || seForgeSlot(donorItemId) != seForgeSlot(receiveItemId) || (convergence && donorClass != 4)) {
+		g_logger().warn("[{}] Player {} tried to transfer a tier between non-matching items {} and {} (convergence {})", __FUNCTION__, getName(), donorItemId, receiveItemId, convergence);
+		sendForgeError(RETURNVALUE_NOTPOSSIBLE);
 		return;
 	}
 
