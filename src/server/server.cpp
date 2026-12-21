@@ -98,7 +98,9 @@ void ServicePort::onAccept(const Connection_ptr &connection, const std::error_co
 		}
 
 		const auto remote_ip = connection->getIP();
-		if (remote_ip != 0 && inject<Ban>().acceptConnection(remote_ip)) {
+		// Connections from 127.0.0.1 (the Cloudflare WebSocket tunnel) get the flood check on the
+		// player's real IP after the PROXY v2 header, in Connection::parseProxyV2Address
+		if (remote_ip != 0 && (connection->isLoopbackPeer() || inject<Ban>().acceptConnection(remote_ip))) {
 			const Service_ptr service = services.front();
 			if (service->is_single_socket()) {
 				connection->accept(service->make_protocol(connection));
