@@ -70,8 +70,14 @@ public:
 
 	uint32_t getIP();
 
+	// True when the TCP peer is 127.0.0.1 (the Cloudflare WebSocket tunnel runs on the same machine).
+	bool isLoopbackPeer();
+
 private:
 	void parseProxyIdentification(const std::error_code &error);
+	// PROXY protocol v2 (sent by the local WebSocket tunnel): carries the player's real IP.
+	void parseProxyV2Header(const std::error_code &error);
+	void parseProxyV2Address(const std::error_code &error, uint16_t addressLength);
 	void parseHeader(const std::error_code &error);
 	void parsePacket(const std::error_code &error);
 

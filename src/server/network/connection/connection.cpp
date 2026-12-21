@@ -18,6 +18,14 @@
 #include "server/network/protocol/protocolgame.hpp"
 #include "server/server.hpp"
 #include "utils/tools.hpp"
+#include "creatures/players/management/ban.hpp"
+
+namespace {
+	// PROXY protocol v2 signature (12 bytes), then version/command, family, address length (2 bytes).
+	constexpr uint8_t PROXY_V2_SIGNATURE[12] = { 0x0D, 0x0A, 0x0D, 0x0A, 0x00, 0x0D, 0x0A, 0x51, 0x55, 0x49, 0x54, 0x0A };
+	constexpr size_t PROXY_V2_FIXED_LENGTH = 16;
+	constexpr uint16_t PROXY_V2_MAX_ADDRESS_LENGTH = 216;
+}
 
 ConnectionManager &ConnectionManager::getInstance() {
 	return inject<ConnectionManager>();
@@ -145,6 +153,22 @@ void Connection::parseProxyIdentification(const std::error_code &error) {
 	auto charData = static_cast<char*>(static_cast<void*>(msgBuffer));
 	std::string serverName = g_configManager().getString(SERVER_NAME) + "\n";
 	if (connectionState == CONNECTION_STATE_IDENTIFYING) {
+		// PROXY protocol v2 from the local WebSocket tunnel. Only trusted from 127.0.0.1, so nobody
+		// outside can fake their IP; anyone else starting with these bytes is parsed as a normal packet.
+		if (msgBuffer[0] == PROXY_V2_SIGNATURE[0] && msgBuffer[1] == PROXY_V2_SIGNATURE[1] && isLoopbackPeer()) {
+			try {
+				readTimer.expires_from_now(std::chrono::seconds(CONNECTION_READ_TIMEOUT));
+				readTimer.async_wait([self = std::weak_ptr<Connection>(shared_from_this())](const std::error_code &error) { Connection::handleTimeout(self, error); });
+
+				// Read the rest of the 16-byte fixed PROXY v2 header
+				asio::async_read(socket, asio::buffer(m_msg.getBuffer() + HEADER_LENGTH, PROXY_V2_FIXED_LENGTH - HEADER_LENGTH), [self = shared_from_this()](const std::error_code &error, std::size_t N) { self->parseProxyV2Header(error); });
+			} catch (const std::system_error &e) {
+				g_logger().error("[Connection::parseProxyIdentification] - PROXY v2 error: {}", e.what());
+				close(FORCE_CLOSE);
+			}
+			return;
+		}
+
 		if (msgBuffer[1] == 0x00 || strncasecmp(charData, &serverName[0], 2) != 0) {
 			// Probably not proxy identification so let's try standard parsing method
 			connectionState = CONNECTION_STATE_OPEN;
@@ -181,6 +205,81 @@ void Connection::parseProxyIdentification(const std::error_code &error) {
 	}
 
 	acceptInternal(true);
+}
+
+void Connection::parseProxyV2Header(const std::error_code &error) {
+	std::scoped_lock lock(connectionLock);
+	readTimer.cancel();
+
+	if (error || connectionState == CONNECTION_STATE_CLOSED) {
+		close(FORCE_CLOSE);
+		return;
+	}
+
+	const uint8_t* header = m_msg.getBuffer();
+	const uint8_t versionCommand = header[12];
+	const uint16_t addressLength = static_cast<uint16_t>((header[14] << 8) | header[15]);
+	if (std::memcmp(header, PROXY_V2_SIGNATURE, sizeof(PROXY_V2_SIGNATURE)) != 0 || (versionCommand & 0xF0) != 0x20 || addressLength > PROXY_V2_MAX_ADDRESS_LENGTH) {
+		g_logger().warn("[Connection::parseProxyV2Header] - Invalid PROXY v2 header from local tunnel, closing");
+		close(FORCE_CLOSE);
+		return;
+	}
+
+	if (addressLength == 0) {
+		parseProxyV2Address(error, 0);
+		return;
+	}
+
+	try {
+		readTimer.expires_from_now(std::chrono::seconds(CONNECTION_READ_TIMEOUT));
+		readTimer.async_wait([self = std::weak_ptr<Connection>(shared_from_this())](const std::error_code &error) { Connection::handleTimeout(self, error); });
+
+		// Address block goes right after the fixed header, so the header bytes stay readable
+		asio::async_read(socket, asio::buffer(m_msg.getBuffer() + PROXY_V2_FIXED_LENGTH, addressLength), [self = shared_from_this(), addressLength](const std::error_code &error, std::size_t N) { self->parseProxyV2Address(error, addressLength); });
+	} catch (const std::system_error &e) {
+		g_logger().error("[Connection::parseProxyV2Header] - error: {}", e.what());
+		close(FORCE_CLOSE);
+	}
+}
+
+void Connection::parseProxyV2Address(const std::error_code &error, uint16_t addressLength) {
+	std::scoped_lock lock(connectionLock);
+	readTimer.cancel();
+
+	if (error || connectionState == CONNECTION_STATE_CLOSED) {
+		close(FORCE_CLOSE);
+		return;
+	}
+
+	const uint8_t* header = m_msg.getBuffer();
+	const bool isProxyCommand = (header[12] & 0x0F) == 0x01;
+	const bool isTcpOverIpv4 = header[13] == 0x11;
+	if (isProxyCommand && isTcpOverIpv4 && addressLength >= 12) {
+		// Source address is in network byte order, the same layout getIP() stores
+		uint32_t realIp = 0;
+		std::memcpy(&realIp, header + PROXY_V2_FIXED_LENGTH, sizeof(realIp));
+		if (realIp == 0) {
+			close(FORCE_CLOSE);
+			return;
+		}
+		ip = realIp;
+
+		// The connection flood check skipped 127.0.0.1 in ServicePort::onAccept; run it on the real IP now
+		if (!inject<Ban>().acceptConnection(ip)) {
+			close(FORCE_CLOSE);
+			return;
+		}
+	}
+
+	// Still CONNECTION_STATE_IDENTIFYING: the client's own data follows (world name line, then packets)
+	acceptInternal(false);
+}
+
+bool Connection::isLoopbackPeer() {
+	std::scoped_lock lock(connectionLock);
+	std::error_code error;
+	const asio::ip::tcp::endpoint endpoint = socket.remote_endpoint(error);
+	return !error && endpoint.address().is_loopback();
 }
 
 void Connection::parseHeader(const std::error_code &error) {
