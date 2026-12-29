@@ -11029,7 +11029,7 @@ void Player::triggerMomentum() {
 			constexpr auto maxu16 = std::numeric_limits<uint16_t>::max();
 			const auto checkSpellId = condItem->getSubId();
 			auto spellId = checkSpellId > maxu16 ? 0u : static_cast<uint16_t>(checkSpellId);
-			const int32_t ticks = condItem->getTicks();
+			const int32_t ticks = condItem->getRemainingTicks();
 			const int32_t newTicks = (ticks <= 2000) ? 0 : ticks - 2000;
 			triggered = true;
 			if (type == CONDITION_SPELLCOOLDOWN || (type == CONDITION_SPELLGROUPCOOLDOWN && spellId > SPELLGROUP_SUPPORT)) {
@@ -11066,7 +11066,7 @@ void Player::clearCooldowns(bool spenders /* = false */, bool builders /* = fals
 				continue;
 			} else if (type == CONDITION_SPELLGROUPCOOLDOWN) {
 				// Allow clearing group even without spell
-				condItem->setTicks(ticks > 0 ? std::max(0, condItem->getTicks() - ticks) : 0);
+				condItem->setTicks(ticks > 0 ? std::max(0, condItem->getRemainingTicks() - ticks) : 0);
 				uint32_t updatedTicks = std::max<uint32_t>(0, condItem->getTicks());
 				sendSpellGroupCooldown(static_cast<SpellGroup_t>(spellId), updatedTicks);
 				++it;
@@ -11075,7 +11075,7 @@ void Player::clearCooldowns(bool spenders /* = false */, bool builders /* = fals
 		}
 		if (type == CONDITION_SPELLCOOLDOWN || type == CONDITION_SPELLGROUPCOOLDOWN) {
 			if ((spenders && spell && spell->isSpender()) || (builders && spell && spell->isBuilder()) || (!spenders && !builders)) {
-				condItem->setTicks(ticks > 0 ? std::max(0, condItem->getTicks() - ticks) : 0);
+				condItem->setTicks(ticks > 0 ? std::max(0, condItem->getRemainingTicks() - ticks) : 0);
 				uint32_t updatedTicks = std::max<uint32_t>(0, condItem->getTicks());
 				type == CONDITION_SPELLGROUPCOOLDOWN ? sendSpellGroupCooldown(static_cast<SpellGroup_t>(spellId), updatedTicks) : sendSpellCooldown(spellId, updatedTicks);
 			}
