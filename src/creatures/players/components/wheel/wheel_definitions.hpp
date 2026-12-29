@@ -208,7 +208,8 @@ enum class WheelSpellBoost_t : uint8_t {
  *
  * Components:
  * - Stats: Basic attributes such as health, mana, capacity, damage, and healing.
- * - unlockedVesselResonances: Represents unlocked resonances (percentage values ×100).
+ * - gemVessels: Number of unlocked gem vessels (0 to 8).
+ * - revelationMastery: Extra promotion points per domain (Green, Red, Blue, Purple) from the Revelation Mastery slices.
  * - Skills: Combat-related skill bonuses for melee, distance, magic, and fist.
  * - Leech: Percentual bonuses for mana and life leech (value * 100).
  * - Instant: Boolean flags for instant abilities unlocked by vocations.
@@ -227,8 +228,8 @@ struct PlayerWheelMethodsBonusData {
 		int damage = 0;
 		int healing = 0;
 	};
-	// value * 100. Example: 1% == 100; agora uint16_t (0..10000 para 0..100%)
-	std::array<uint16_t, 4> unlockedVesselResonances = {};
+	uint8_t gemVessels = 0;
+	std::array<uint16_t, 4> revelationMastery = {};
 
 	// Raw value. Example: 1 == 1
 	struct Skills {

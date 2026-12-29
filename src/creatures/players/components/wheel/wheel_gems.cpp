@@ -228,6 +228,9 @@ void WheelModifierContext::addStrategies(WheelGemBasicModifier_t modifier, uint8
 void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uint8_t grade) {
 	WheelSpells::Bonus bonus;
 	auto &wheelBonus = m_wheel.getBonusData();
+	// Soul Eater (Wheel of December 2026): more chain targets +1/1/1/2 and range +0/1/2/2 at grade I/II/III/IV
+	const int extraTargets = grade >= 3 ? 2 : 1;
+	const int extraRange = std::min<int>(grade, 2);
 
 	float gradeMultiplier = 1.0;
 	if (grade == 1) {
@@ -237,6 +240,9 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 	} else if (grade == 3) {
 		gradeMultiplier = 1.5;
 	}
+	const auto rounded = [gradeMultiplier](float value) {
+		return static_cast<int>(std::lround(value * gradeMultiplier));
+	};
 
 	switch (modifier) {
 		case WheelGemSupremeModifier_t::General_Dodge:
@@ -253,77 +259,61 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			break;
 		case WheelGemSupremeModifier_t::General_RevelationMastery_GiftOfLife:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Green, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Green, 150 * gradeMultiplier);
 			break;
 
 		case WheelGemSupremeModifier_t::SorcererDruid_UltimateHealing:
-			bonus.increase.heal = 5 * gradeMultiplier;
+			bonus.increase.heal = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ultimate Healing", bonus));
 			break;
 
 		case WheelGemSupremeModifier_t::Knight_RevelationMastery_ExecutionersThrow:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Red, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Red, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Knight_RevelationMastery_AvatarOfSteel:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Purple, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Purple, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Knight_RevelationMastery_CombatMastery:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Blue, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Blue, 150 * gradeMultiplier);
 			break;
 
 		case WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineGrenade:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Red, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Red, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Paladin_RevelationMastery_AvatarOfLight:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Purple, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Purple, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineEmpowerment:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Blue, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Blue, 150 * gradeMultiplier);
 			break;
 
 		case WheelGemSupremeModifier_t::Druid_RevelationMastery_BlessingOfTheGrove:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Red, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Red, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Druid_RevelationMastery_AvatarOfNature:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Purple, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Purple, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Druid_RevelationMastery_TwinBursts:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Blue, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Blue, 150 * gradeMultiplier);
 			break;
 
 		case WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_BeamMastery:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Red, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Red, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_AvatarOfStorm:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Purple, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Purple, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_DrainBody:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Blue, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Blue, 150 * gradeMultiplier);
 			break;
 
 		case WheelGemSupremeModifier_t::Monk_RevelationMastery_SpiritualBurst:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Red, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Red, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Monk_RevelationMastery_AvatarOfBalance:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Purple, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Purple, 150 * gradeMultiplier);
 			break;
 		case WheelGemSupremeModifier_t::Monk_RevelationMastery_Ascetic:
 			m_strategies.emplace_back(std::make_unique<GemModifierRevelationStrategy>(m_wheel, WheelGemAffinity_t::Blue, 150 * gradeMultiplier));
-			m_wheel.addRevelationBonus(WheelGemAffinity_t::Blue, 150 * gradeMultiplier);
 			break;
 
 		case WheelGemSupremeModifier_t::Knight_AvatarOfSteel_Cooldown:
@@ -337,55 +327,55 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Executioner's Throw", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_ExecutionersThrow_DamageIncrease:
-			bonus.increase.damage = 6 * gradeMultiplier;
+			bonus.increase.damage = rounded(6);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Executioner's Throw", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_ExecutionersThrow_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Executioner's Throw", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Fierce_Berserk_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Fierce Berserk", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Fierce_Berserk_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 8 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Fierce Berserk", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Berserk_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Berserk", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Berserk_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Berserk", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Front_Sweep_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(14);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Front Sweep", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Front_Sweep_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
+			bonus.increase.damage = rounded(7);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Front Sweep", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Groundshaker_DamageIncrease:
-			bonus.increase.damage = static_cast<int>(std::round(6.5 * gradeMultiplier));
+			bonus.increase.damage = rounded(8);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Groundshaker", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Groundshaker_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(16);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Groundshaker", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Annihilation_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 15 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(24);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Annihilation", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_Annihilation_DamageIncrease:
-			bonus.increase.damage = 12 * gradeMultiplier;
+			bonus.increase.damage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Annihilation", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Knight_FairWoundCleansing_HealingIncrease:
-			bonus.increase.heal = 10 * gradeMultiplier;
+			bonus.increase.heal = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Fair Wound Cleansing", bonus));
 			break;
 
@@ -394,49 +384,49 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			wheelBonus.momentum += grade < 3 ? 0.33 * grade : 1;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Avatar of Light", bonus));
 			break;
-		case WheelGemSupremeModifier_t::Paladin_DivineDazzle_Cooldown:
-			bonus.decrease.cooldown = 4 * 1000;
-			wheelBonus.momentum += grade < 3 ? 0.33 * grade : 1;
+		case WheelGemSupremeModifier_t::Paladin_DivineDazzle_TargetsAndRange:
+			bonus.increase.additionalTarget = extraTargets;
+			bonus.increase.range = extraRange;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Dazzle", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineGrenade_DamageIncrease:
-			bonus.increase.damage = 6 * gradeMultiplier;
+			bonus.increase.damage = rounded(6);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Grenade", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineGrenade_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Grenade", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineCaldera_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Caldera", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineCaldera_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Caldera", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineMissile_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
+			bonus.increase.damage = rounded(8);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Missile", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineMissile_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(16);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Missile", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_EtherealSpear_DamageIncrease:
-			bonus.increase.damage = 10 * gradeMultiplier;
+			bonus.increase.damage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Spear", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_EtherealSpear_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 15 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(20);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Spear", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_StrongEtherealSpear_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
+			bonus.increase.damage = rounded(8);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Strong Ethereal Spear", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_StrongEtherealSpear_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Strong Ethereal Spear", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_DivineEmpowerment_Cooldown:
@@ -450,7 +440,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Grenade", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Paladin_Salvation_HealingIncrease:
-			bonus.increase.heal = 6 * gradeMultiplier;
+			bonus.increase.heal = rounded(6);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Salvation", bonus));
 			break;
 
@@ -465,51 +455,51 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Energy Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_GreatDeathBeam_DamageIncrease:
-			bonus.increase.damage = 10 * gradeMultiplier;
+			bonus.increase.damage = rounded(6);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Great Death Beam", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_GreatDeathBeam_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 15 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Great Death Beam", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_HellsCore_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
+			bonus.increase.damage = rounded(6);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Hell's Core", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_HellsCore_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Hell's Core", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_EnergyWave_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Energy Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_EnergyWave_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Energy Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_GreatFireWave_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Great Fire Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_GreatFireWave_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 8 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Great Fire Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_RageOfTheSkies_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
+			bonus.increase.damage = rounded(8);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Rage of the Skies", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_RageOfTheSkies_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Rage of the Skies", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_GreatEnergyBeam_DamageIncrease:
-			bonus.increase.damage = 10 * gradeMultiplier;
+			bonus.increase.damage = rounded(6);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Great Energy Beam", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Sorcerer_GreatEnergyBeam_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 15 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Great Energy Beam", bonus));
 			break;
 
@@ -519,56 +509,56 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Avatar of Nature", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_NaturesEmbrace_Cooldown:
-			bonus.decrease.cooldown = 5 * 1000;
+			bonus.decrease.cooldown = 10 * 1000;
 			wheelBonus.momentum += grade < 3 ? 0.33 * grade : 1;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Nature's Embrace", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_TerraBurst_DamageIncrease:
-			bonus.increase.damage = 7 * gradeMultiplier;
+			bonus.increase.damage = rounded(7);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Terra Burst", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_TerraBurst_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(14);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Terra Burst", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_IceBurst_DamageIncrease:
-			bonus.increase.damage = 7 * gradeMultiplier;
+			bonus.increase.damage = rounded(7);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ice Burst", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_IceBurst_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(14);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ice Burst", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_EternalWinter_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Eternal Winter", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_EternalWinter_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
+			bonus.increase.damage = rounded(8);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Eternal Winter", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_TerraWave_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Terra Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_TerraWave_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 12 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(12);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Terra Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_StrongIceWave_DamageIncrease:
-			bonus.increase.damage = 8 * gradeMultiplier;
+			bonus.increase.damage = rounded(8);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Strong Ice Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_StrongIceWave_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 15 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(15);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Strong Ice Wave", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_HealFriend_HealingIncrease:
-			bonus.increase.heal = 5 * gradeMultiplier;
+			bonus.increase.heal = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Heal Friend", bonus));
 			break;
 		case WheelGemSupremeModifier_t::Druid_MassHealing_HealingIncrease:
-			bonus.increase.heal = 5 * gradeMultiplier;
+			bonus.increase.heal = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Mass Healing", bonus));
 			break;
 		/**
@@ -584,7 +574,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases healing of Spirit Mend by a flat value.
 		 */
 		case WheelGemSupremeModifier_t::Monk_SpiritMend_HealingIncreased:
-			bonus.increase.heal = 6;
+			bonus.increase.heal = rounded(6);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Spirit Mend", bonus));
 			break;
 
@@ -592,7 +582,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases damage of Spiritual Outburst based on grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_SpiritualOutburst_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Spiritual Outburst", bonus));
 			break;
 
@@ -600,7 +590,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases critical damage of Spiritual Outburst based on grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_SpiritualOutburst_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 8 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Spiritual Outburst", bonus));
 			break;
 
@@ -608,7 +598,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases damage of Forceful Uppercut using grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_ForcefulUppercut_DamageIncrease:
-			bonus.increase.damage = 10 * gradeMultiplier;
+			bonus.increase.damage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Forceful Uppercut", bonus));
 			break;
 
@@ -616,25 +606,23 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases critical damage of Forceful Uppercut using grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_ForcefulUppercut_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 8 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(20);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Forceful Uppercut", bonus));
 			break;
 
 		/**
 		 * @brief Increases damage of Flurry of Blows using grade multiplier.
-		 * (bonus.increase.damage = 6.5 * gradeMultiplier)
 		 */
 		case WheelGemSupremeModifier_t::Monk_FlurryOfBlows_DamageIncrease:
-			bonus.increase.damage = 6.5 * gradeMultiplier;
+			bonus.increase.damage = rounded(7);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Flurry of Blows", bonus));
 			break;
 
 		/**
 		 * @brief Increases critical damage of Flurry of Blows using grade multiplier.
-		 * (bonus.increase.criticalDamage = 8 * gradeMultiplier)
 		 */
 		case WheelGemSupremeModifier_t::Monk_FlurryOfBlows_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 8 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(14);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Flurry of Blows", bonus));
 			break;
 
@@ -642,7 +630,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases damage of Greater Flurry of Blows using grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_GreaterFlurryOfBlows_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Greater Flurry of Blows", bonus));
 			break;
 
@@ -650,7 +638,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases critical damage of Greater Flurry of Blows using grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_GreaterFlurryOfBlows_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 8 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Greater Flurry of Blows", bonus));
 			break;
 
@@ -658,7 +646,7 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases damage of Sweeping Takedown using grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_SweepingTakedown_DamageIncrease:
-			bonus.increase.damage = 5 * gradeMultiplier;
+			bonus.increase.damage = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Sweeping Takedown", bonus));
 			break;
 
@@ -666,15 +654,15 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases critical damage of Sweeping Takedown using grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_SweepingTakedown_CriticalExtraDamage:
-			bonus.increase.criticalDamage = 8 * gradeMultiplier;
+			bonus.increase.criticalDamage = rounded(10);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Sweeping Takedown", bonus));
 			break;
 
 		/**
-		 * @brief Reduces cooldown of Focus Serenity by 300s and adds momentum based on grade.
+		 * @brief Reduces cooldown of Focus Serenity by 150s and adds momentum based on grade.
 		 */
 		case WheelGemSupremeModifier_t::Monk_FocusSerenity_Cooldown:
-			bonus.decrease.cooldown = 300 * 1000;
+			bonus.decrease.cooldown = 150 * 1000;
 			wheelBonus.momentum += grade < 3 ? 0.33 * grade : 1;
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Focus Serenity", bonus));
 			break;
@@ -692,8 +680,92 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 		 * @brief Increases healing of Mass Spirit Mend based on grade multiplier.
 		 */
 		case WheelGemSupremeModifier_t::Monk_MassSpiritMend_HealingIncrease:
-			bonus.increase.heal = 5 * gradeMultiplier;
+			bonus.increase.heal = rounded(5);
 			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Mass Spirit Mend", bonus));
+			break;
+
+		// Soul Eater (Wheel of December 2026): the 20 new supreme mods
+		case WheelGemSupremeModifier_t::Knight_ShieldSlam_DamageIncrease:
+			bonus.increase.damage = rounded(10);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Shield Slam", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Knight_ShieldSlam_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(15);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Shield Slam", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Knight_IntenseWoundCleansing_HealingIncrease:
+			bonus.increase.heal = rounded(20);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Intense Wound Cleansing", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Knight_ChivalrousChallenge_TargetsAndRange:
+			bonus.increase.additionalTarget = extraTargets;
+			bonus.increase.range = extraRange;
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Chivalrous Challenge", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Paladin_DivineBarrage_DamageIncrease:
+			bonus.increase.damage = rounded(8);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Barrage", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Paladin_DivineBarrage_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(15);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Divine Barrage", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease:
+			bonus.increase.damage = rounded(5);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Barrage", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(10);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Ethereal Barrage", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Sorcerer_DeathEcho_DamageIncrease:
+			bonus.increase.damage = rounded(5);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Death Echo", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Sorcerer_DeathEcho_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(10);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Death Echo", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Sorcerer_Lightning_DamageIncrease:
+			bonus.increase.damage = rounded(10);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Lightning", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Sorcerer_Lightning_TargetsAndRange:
+			bonus.increase.additionalTarget = extraTargets;
+			bonus.increase.range = extraRange;
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Lightning", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Druid_ForkedGlacier_DamageIncrease:
+			bonus.increase.damage = rounded(6);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Forked Glacier", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Druid_ForkedGlacier_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(12);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Forked Glacier", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Druid_ForkedThorns_DamageIncrease:
+			bonus.increase.damage = rounded(6);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Forked Thorns", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Druid_ForkedThorns_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(12);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Forked Thorns", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Monk_ChainedPenance_DamageIncrease:
+			bonus.increase.damage = rounded(5);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Chained Penance", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Monk_ChainedPenance_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(12);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Chained Penance", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Monk_ThousandFistBlows_DamageIncrease:
+			bonus.increase.damage = rounded(5);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Thousand Fist Blows", bonus));
+			break;
+		case WheelGemSupremeModifier_t::Monk_ThousandFistBlows_CriticalExtraDamage:
+			bonus.increase.criticalDamage = rounded(12);
+			m_strategies.emplace_back(std::make_unique<GemModifierSpellBonusStrategy>(m_wheel, "Thousand Fist Blows", bonus));
 			break;
 
 		default:
@@ -882,6 +954,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
+				{ Vocation_t::VOCATION_MONK, 200 },
 			},
 		},
 		{
@@ -891,6 +964,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
+				{ Vocation_t::VOCATION_MONK, 200 },
 			},
 		},
 		{
@@ -900,6 +974,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
+				{ Vocation_t::VOCATION_MONK, 200 },
 			},
 		},
 		{
@@ -909,6 +984,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
+				{ Vocation_t::VOCATION_MONK, 200 },
 			},
 		},
 		{
@@ -918,6 +994,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 400 },
 				{ Vocation_t::VOCATION_SORCERER, 200 },
 				{ Vocation_t::VOCATION_DRUID, 200 },
+				{ Vocation_t::VOCATION_MONK, 400 },
 			},
 		},
 		{

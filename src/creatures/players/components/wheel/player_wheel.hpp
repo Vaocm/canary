@@ -68,6 +68,13 @@ private:
 	static PlayerWheelGem deserialize(const std::string &uuid, const ValueWrapper &val);
 };
 
+// Soul Eater (Wheel of December 2026): a re-rolled gem mod that waits for the player's choice
+struct PendingGemReshape {
+	std::string uuid = {};
+	uint8_t slot = 0; // 0 and 1 = basic mods, 2 = supreme mod
+	uint8_t modifier = 0;
+};
+
 struct PromotionScroll {
 	uint16_t itemId;
 	std::string name;
@@ -138,6 +145,7 @@ public:
 	 * Wheel Spells Methods
 	 */
 	int getSpellAdditionalTarget(const std::string &spellName) const;
+	int getSpellAdditionalRange(const std::string &spellName) const;
 	int getSpellAdditionalDuration(const std::string &spellName) const;
 	bool getSpellAdditionalArea(const std::string &spellName) const;
 
@@ -274,8 +282,6 @@ private:
 
 	std::vector<PlayerWheelGem> getRevealedGems() const;
 	std::vector<PlayerWheelGem> getActiveGems() const;
-
-	static uint64_t getGemRotateCost(WheelGemQuality_t quality);
 
 	static uint64_t getGemRevealCost(WheelGemQuality_t quality);
 
@@ -468,10 +474,13 @@ public:
 	uint16_t getGemIndex(const std::string &uuid) const;
 	void revealGem(WheelGemQuality_t quality);
 	void destroyGem(uint16_t index);
-	void switchGemDomain(uint16_t index);
+	void reshapeGem(uint16_t index, uint8_t slot);
+	void resolveGemReshape(bool takeNew);
 	void toggleGemLock(uint16_t index);
-	void setActiveGem(WheelGemAffinity_t affinity, uint16_t index);
-	void removeActiveGem(WheelGemAffinity_t affinity);
+	void setActiveGem(uint8_t vessel, uint16_t index);
+	void removeActiveGem(uint8_t vessel);
+	bool isGemActive(const std::string &uuid) const;
+	int32_t getUnlockedGradeCount() const;
 	void addRevelationBonus(WheelGemAffinity_t affinity, uint16_t points);
 	void resetRevelationBonus();
 	void addSpellBonus(const std::string &spellName, const WheelSpells::Bonus &bonus);
@@ -502,7 +511,7 @@ private:
 
 	uint8_t m_modsMaxGrade = {};
 	std::array<uint8_t, 49> m_basicGrades = { 0 };
-	std::array<uint8_t, 95> m_supremeGrades = { 0 };
+	std::array<uint8_t, 114> m_supremeGrades = { 0 };
 
 	std::array<uint8_t, static_cast<size_t>(WheelStage_t::STAGE_COUNT)> m_stages = { 0 };
 	std::array<int64_t, static_cast<size_t>(WheelOnThink_t::TOTAL_COUNT)> m_onThink = { 0 };
@@ -520,7 +529,8 @@ private:
 
 	std::vector<PromotionScroll> m_unlockedScrolls;
 
-	std::array<PlayerWheelGem, 4> m_activeGems;
+	std::array<PlayerWheelGem, 8> m_activeGems; // one per gem vessel
+	PendingGemReshape m_pendingReshape;
 	std::vector<PlayerWheelGem> m_revealedGems;
 	std::vector<PlayerWheelGem> m_destroyedGems;
 };

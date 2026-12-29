@@ -28,6 +28,22 @@
 
 static PlayerWheelGem emptyGem = {};
 
+// Soul Eater (Wheel of December 2026): the 8 gem vessels open one after the other, each takes one gem quality
+static constexpr std::array<WheelGemQuality_t, 8> gemVesselQualities = {
+	WheelGemQuality_t::Lesser,
+	WheelGemQuality_t::Regular,
+	WheelGemQuality_t::Greater,
+	WheelGemQuality_t::Lesser,
+	WheelGemQuality_t::Greater,
+	WheelGemQuality_t::Regular,
+	WheelGemQuality_t::Greater,
+	WheelGemQuality_t::Greater,
+};
+static constexpr size_t maxRevealedGems = 225; // the client sends gem numbers in one byte
+static constexpr uint8_t noGemInVessel = 0xFF;
+static constexpr int32_t maxGemResistance = 3000; // 30%
+static constexpr int32_t statsPerUnlockedGrade = 5;
+
 const std::array<int32_t, COMBAT_COUNT> m_resistance = { 0 };
 
 const static std::vector<WheelGemBasicModifier_t> wheelGemBasicSlot1Allowed = {
@@ -161,6 +177,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeKnightPosition = 
 	WheelGemSupremeModifier_t::Knight_Annihilation_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Knight_Annihilation_DamageIncrease,
 	WheelGemSupremeModifier_t::Knight_FairWoundCleansing_HealingIncrease,
+	WheelGemSupremeModifier_t::Knight_ShieldSlam_DamageIncrease,
+	WheelGemSupremeModifier_t::Knight_ShieldSlam_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Knight_IntenseWoundCleansing_HealingIncrease,
+	WheelGemSupremeModifier_t::Knight_ChivalrousChallenge_TargetsAndRange,
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_AvatarOfSteel,
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_ExecutionersThrow,
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_CombatMastery,
@@ -174,7 +194,7 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition =
 	WheelGemSupremeModifier_t::General_RevelationMastery_GiftOfLife,
 
 	WheelGemSupremeModifier_t::Paladin_AvatarOfLight_Cooldown,
-	WheelGemSupremeModifier_t::Paladin_DivineDazzle_Cooldown,
+	WheelGemSupremeModifier_t::Paladin_DivineDazzle_TargetsAndRange,
 	WheelGemSupremeModifier_t::Paladin_DivineGrenade_DamageIncrease,
 	WheelGemSupremeModifier_t::Paladin_DivineGrenade_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Paladin_DivineCaldera_DamageIncrease,
@@ -188,6 +208,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition =
 	WheelGemSupremeModifier_t::Paladin_DivineEmpowerment_Cooldown,
 	WheelGemSupremeModifier_t::Paladin_DivineGrenade_Cooldown,
 	WheelGemSupremeModifier_t::Paladin_Salvation_HealingIncrease,
+	WheelGemSupremeModifier_t::Paladin_DivineBarrage_DamageIncrease,
+	WheelGemSupremeModifier_t::Paladin_DivineBarrage_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease,
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_AvatarOfLight,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineGrenade,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineEmpowerment,
@@ -215,6 +239,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeSorcererPosition 
 	WheelGemSupremeModifier_t::Sorcerer_RageOfTheSkies_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Sorcerer_GreatEnergyBeam_DamageIncrease,
 	WheelGemSupremeModifier_t::Sorcerer_GreatEnergyBeam_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Sorcerer_DeathEcho_DamageIncrease,
+	WheelGemSupremeModifier_t::Sorcerer_DeathEcho_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Sorcerer_Lightning_DamageIncrease,
+	WheelGemSupremeModifier_t::Sorcerer_Lightning_TargetsAndRange,
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_AvatarOfStorm,
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_BeamMastery,
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_DrainBody,
@@ -242,6 +270,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeDruidPosition = {
 	WheelGemSupremeModifier_t::Druid_StrongIceWave_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Druid_HealFriend_HealingIncrease,
 	WheelGemSupremeModifier_t::Druid_MassHealing_HealingIncrease,
+	WheelGemSupremeModifier_t::Druid_ForkedGlacier_DamageIncrease,
+	WheelGemSupremeModifier_t::Druid_ForkedGlacier_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Druid_ForkedThorns_DamageIncrease,
+	WheelGemSupremeModifier_t::Druid_ForkedThorns_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_AvatarOfNature,
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_BlessingOfTheGrove,
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_TwinBursts,
@@ -284,6 +316,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeMonkPosition = {
 	WheelGemSupremeModifier_t::Monk_FocusSerenity_Cooldown,
 	WheelGemSupremeModifier_t::Monk_FocusHarmony_Cooldown,
 	WheelGemSupremeModifier_t::Monk_MassSpiritMend_HealingIncrease,
+	WheelGemSupremeModifier_t::Monk_ChainedPenance_DamageIncrease,
+	WheelGemSupremeModifier_t::Monk_ChainedPenance_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Monk_ThousandFistBlows_DamageIncrease,
+	WheelGemSupremeModifier_t::Monk_ThousandFistBlows_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_AvatarOfBalance,
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_SpiritualBurst,
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_Ascetic,
@@ -931,29 +967,39 @@ bool PlayerWheel::getSpellAdditionalArea(const std::string &spellName) const {
 }
 
 int PlayerWheel::getSpellAdditionalTarget(const std::string &spellName) const {
+	// Soul Eater (Wheel of December 2026): the gem mods count even when the spell is not augmented on the wheel
+	const auto gemBonus = m_spellsBonuses.find(spellName);
+	const int gemTargets = gemBonus != m_spellsBonuses.end() ? gemBonus->second.increase.additionalTarget : 0;
+
 	const auto stage = static_cast<uint8_t>(getSpellUpgrade(spellName));
 	if (stage == 0) {
-		return 0;
+		return gemTargets;
 	}
 
 	const auto vocationEnum = m_player.getPlayerVocationEnum();
+	const auto &spells = g_game().getIOWheel()->getWheelBonusData().spells;
 	if (vocationEnum == Vocation_t::VOCATION_KNIGHT_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.knight, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(spells.knight, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_PALADIN_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.paladin, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(spells.paladin, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_DRUID_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.druid, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(spells.druid, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_SORCERER_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.sorcerer, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(spells.sorcerer, spellName, stage);
 	}
 	if (vocationEnum == Vocation_t::VOCATION_MONK_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.monk, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(spells.monk, spellName, stage);
 	}
 
-	return 0;
+	return gemTargets;
+}
+
+int PlayerWheel::getSpellAdditionalRange(const std::string &spellName) const {
+	const auto gemBonus = m_spellsBonuses.find(spellName);
+	return gemBonus != m_spellsBonuses.end() ? gemBonus->second.increase.range : 0;
 }
 
 int PlayerWheel::getSpellAdditionalDuration(const std::string &spellName) const {
@@ -1069,35 +1115,16 @@ std::vector<PlayerWheelGem> PlayerWheel::getRevealedGems() const {
 }
 
 std::vector<PlayerWheelGem> PlayerWheel::getActiveGems() const {
+	// only the gems in vessels that are open on the wheel
 	std::vector<PlayerWheelGem> activeGems;
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		const auto &gem = m_activeGems[static_cast<uint8_t>(affinity)];
-
-		if (!gem) {
-			continue;
+	const auto openVessels = std::min<size_t>(m_playerBonusData.gemVessels, m_activeGems.size());
+	for (size_t vessel = 0; vessel < openVessels; ++vessel) {
+		const auto &gem = m_activeGems[vessel];
+		if (gem) {
+			activeGems.emplace_back(gem);
 		}
-
-		activeGems.emplace_back(gem);
 	}
 	return activeGems;
-}
-
-uint64_t PlayerWheel::getGemRotateCost(WheelGemQuality_t quality) {
-	ConfigKey_t key;
-	switch (quality) {
-		case WheelGemQuality_t::Lesser:
-			key = WHEEL_ATELIER_ROTATE_LESSER_COST;
-			break;
-		case WheelGemQuality_t::Regular:
-			key = WHEEL_ATELIER_ROTATE_REGULAR_COST;
-			break;
-		case WheelGemQuality_t::Greater:
-			key = WHEEL_ATELIER_ROTATE_GREATER_COST;
-			break;
-		default:
-			return 0;
-	}
-	return static_cast<uint64_t>(g_configManager().getNumber(key));
 }
 
 uint64_t PlayerWheel::getGemRevealCost(WheelGemQuality_t quality) {
@@ -1126,6 +1153,10 @@ void PlayerWheel::revealGem(WheelGemQuality_t quality) {
 	}
 	if (!m_player.hasItemCountById(gemId, 1, false)) {
 		g_logger().error("[{}] Player {} does not have gem with id {}", __FUNCTION__, m_player.getName(), gemId);
+		return;
+	}
+	if (m_revealedGems.size() >= maxRevealedGems) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, fmt::format("You can carry a maximum of {} revealed gems. Destroy some to reveal more.", maxRevealedGems));
 		return;
 	}
 	auto goldCost = getGemRevealCost(quality);
@@ -1190,7 +1221,7 @@ uint16_t PlayerWheel::getGemIndex(const std::string &uuid) const {
 		}
 	}
 	g_logger().error("[{}] Failed to find gem with uuid {}", __FUNCTION__, uuid);
-	return 0xFF;
+	return 0xFFFF;
 }
 
 void PlayerWheel::destroyGem(uint16_t index) {
@@ -1202,6 +1233,15 @@ void PlayerWheel::destroyGem(uint16_t index) {
 	if (gem.locked) {
 		g_logger().error("[{}] Player {} destroyed locked gem with index {}", std::source_location::current().function_name(), m_player.getName(), index);
 		return;
+	}
+
+	if (isGemActive(gem.uuid)) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "Remove the gem from its vessel before you dismantle it.");
+		return;
+	}
+
+	if (m_pendingReshape.uuid == gem.uuid) {
+		m_pendingReshape = {};
 	}
 
 	uint8_t lesserFragments = 0;
@@ -1253,24 +1293,110 @@ void PlayerWheel::destroyGem(uint16_t index) {
 	sendOpenWheelWindow(m_player.getID());
 }
 
-void PlayerWheel::switchGemDomain(uint16_t index) {
+void PlayerWheel::reshapeGem(uint16_t index, uint8_t slot) {
 	auto &gem = getGem(index);
-	if (!gem) {
+	if (!gem || slot > static_cast<uint8_t>(gem.quality)) {
 		return;
 	}
 
 	if (gem.locked) {
-		g_logger().error("[{}] Player {} trying to destroy locked gem with index {}", __FUNCTION__, m_player.getName(), index);
-		return;
-	}
-	auto goldCost = getGemRotateCost(gem.quality);
-	if (!g_game().removeMoney(m_player.getPlayer(), goldCost, 0, true)) {
-		g_logger().error("[{}] Failed to remove {} gold from player with name {}", __FUNCTION__, goldCost, m_player.getName());
+		m_player.sendTextMessage(MESSAGE_FAILURE, "Before you can reshape the gem, you must unlock it.");
 		return;
 	}
 
-	auto gemAffinity = convertWheelGemAffinityToDomain(static_cast<uint8_t>(gem.affinity));
-	gem.affinity = static_cast<WheelGemAffinity_t>(gemAffinity);
+	if (m_player.getZoneType() != ZONE_PROTECTION) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "You must be in a protection zone to reshape gems.");
+		return;
+	}
+
+	if (!m_pendingReshape.uuid.empty()) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, "First choose which mod you want to keep.");
+		sendOpenWheelWindow(m_player.getID());
+		return;
+	}
+
+	// one new mod, never the one the gem already has
+	uint8_t newModifier = 0;
+	if (slot == 2) {
+		std::vector<WheelGemSupremeModifier_t> options;
+		for (const auto modifier : m_player.getVocation()->getSupremeGemModifiers()) {
+			if (modifier != gem.supremeModifier) {
+				options.emplace_back(modifier);
+			}
+		}
+		if (options.empty()) {
+			return;
+		}
+		newModifier = static_cast<uint8_t>(options[uniform_random(0, options.size() - 1)]);
+	} else {
+		std::vector<WheelGemBasicModifier_t> options;
+		const bool hasSecondModifier = gem.quality >= WheelGemQuality_t::Regular;
+		for (const auto modifier : slot == 0 ? wheelGemBasicSlot1Allowed : wheelGemBasicSlot2Allowed) {
+			if (modifier != gem.basicModifier1 && (!hasSecondModifier || modifier != gem.basicModifier2)) {
+				options.emplace_back(modifier);
+			}
+		}
+		newModifier = static_cast<uint8_t>(options[uniform_random(0, options.size() - 1)]);
+	}
+
+	struct ReshapeCost {
+		uint64_t gold;
+		uint16_t fragmentId;
+		uint8_t fragments;
+	};
+	static constexpr std::array<ReshapeCost, 3> reshapeCosts = { {
+		{ 125000, ITEM_LESSER_FRAGMENT, 1 },
+		{ 1000000, ITEM_LESSER_FRAGMENT, 2 },
+		{ 5000000, ITEM_GREATER_FRAGMENT, 3 },
+	} };
+	const auto &cost = reshapeCosts[slot];
+	const std::string fragmentName = cost.fragmentId == ITEM_LESSER_FRAGMENT ? "lesser" : "greater";
+	if (!m_player.hasItemCountById(cost.fragmentId, cost.fragments, true)) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, fmt::format("You need at least {} {} fragment{} to reshape gems at this position.", cost.fragments, fragmentName, cost.fragments == 1 ? "" : "s"));
+		return;
+	}
+	if (!g_game().removeMoney(m_player.getPlayer(), cost.gold, 0, true)) {
+		m_player.sendTextMessage(MESSAGE_FAILURE, fmt::format("You need at least {} gold to reshape gems at this position.", cost.gold));
+		return;
+	}
+	if (!m_player.removeItemCountById(cost.fragmentId, cost.fragments, true)) {
+		g_logger().error("[{}] Failed to remove {} fragments with id {} from player {}", __FUNCTION__, cost.fragments, cost.fragmentId, m_player.getName());
+		return;
+	}
+
+	// the gem keeps its old mod until the player takes the new one
+	m_pendingReshape.uuid = gem.uuid;
+	m_pendingReshape.slot = slot;
+	m_pendingReshape.modifier = newModifier;
+	sendOpenWheelWindow(m_player.getID());
+}
+
+void PlayerWheel::resolveGemReshape(bool takeNew) {
+	if (m_pendingReshape.uuid.empty()) {
+		return;
+	}
+
+	const auto pending = m_pendingReshape;
+	m_pendingReshape = {};
+	auto &gem = getGem(pending.uuid);
+	if (takeNew && gem) {
+		if (pending.slot == 0) {
+			gem.basicModifier1 = static_cast<WheelGemBasicModifier_t>(pending.modifier);
+		} else if (pending.slot == 1) {
+			gem.basicModifier2 = static_cast<WheelGemBasicModifier_t>(pending.modifier);
+		} else {
+			gem.supremeModifier = static_cast<WheelGemSupremeModifier_t>(pending.modifier);
+		}
+
+		// the vessels hold copies of the gems
+		for (auto &activeGem : m_activeGems) {
+			if (activeGem.uuid == gem.uuid) {
+				activeGem = gem;
+				loadPlayerBonusData();
+				break;
+			}
+		}
+	}
 	sendOpenWheelWindow(m_player.getID());
 }
 
@@ -1283,21 +1409,46 @@ void PlayerWheel::toggleGemLock(uint16_t index) {
 	sendOpenWheelWindow(m_player.getID());
 }
 
-void PlayerWheel::setActiveGem(WheelGemAffinity_t affinity, uint16_t index) {
-	auto &gem = getGem(index);
+void PlayerWheel::setActiveGem(uint8_t vessel, uint16_t index) {
+	if (vessel >= m_activeGems.size()) {
+		return;
+	}
+
+	const auto &gem = getGem(index);
 	if (!gem) {
-		g_logger().error("[{}] Failed to load gem with index {}", __FUNCTION__, index);
 		return;
 	}
-	if (gem.affinity != affinity) {
-		g_logger().error("[{}] Gem with index {} has affinity {} but trying to set it to {}", __FUNCTION__, index, fmt::underlying(gem.affinity), fmt::underlying(affinity));
+	if (gem.quality != gemVesselQualities[vessel]) {
+		g_logger().debug("[{}] Gem with index {} has quality {}, it does not fit in vessel {}", __FUNCTION__, index, fmt::underlying(gem.quality), vessel);
 		return;
 	}
-	m_activeGems[static_cast<uint8_t>(affinity)] = gem;
+	if (isGemActive(gem.uuid)) {
+		return;
+	}
+	m_activeGems[vessel] = gem;
 }
 
-void PlayerWheel::removeActiveGem(WheelGemAffinity_t affinity) {
-	m_activeGems[static_cast<uint8_t>(affinity)] = emptyGem;
+void PlayerWheel::removeActiveGem(uint8_t vessel) {
+	if (vessel < m_activeGems.size()) {
+		m_activeGems[vessel] = {};
+	}
+}
+
+bool PlayerWheel::isGemActive(const std::string &uuid) const {
+	return std::ranges::any_of(m_activeGems, [&uuid](const auto &gem) {
+		return gem && gem.uuid == uuid;
+	});
+}
+
+int32_t PlayerWheel::getUnlockedGradeCount() const {
+	int32_t grades = 0;
+	for (const auto grade : m_basicGrades) {
+		grades += grade;
+	}
+	for (const auto grade : m_supremeGrades) {
+		grades += grade;
+	}
+	return grades;
 }
 
 void PlayerWheel::addRevelationBonus(WheelGemAffinity_t affinity, uint16_t points) {
@@ -1308,13 +1459,34 @@ void PlayerWheel::resetRevelationBonus() {
 	m_bonusRevelationPoints = { 0, 0, 0, 0 };
 }
 
-void PlayerWheel::addSpellBonus(const std::string &spellName, const WheelSpells::Bonus &bonus) {
-	if (m_spellsBonuses.contains(spellName)) {
+void PlayerWheel::addSpellBonus(const std::string &gemSpellName, const WheelSpells::Bonus &bonus) {
+	// Soul Eater: the Assassin (11) / Shadow Ninja (12) use the Paladin gems, so the mods work for their own spells
+	static const std::unordered_map<std::string, std::string> assassinSpells = {
+		{ "Avatar of Light", "Avatar of Shadows" },
+		{ "Divine Barrage", "Caltrops" },
+		{ "Divine Caldera", "Kunai Fan" },
+		{ "Divine Dazzle", "Chain Shuriken" },
+		{ "Divine Empowerment", "Shadow Pact" },
+		{ "Divine Grenade", "Star Nova" },
+		{ "Divine Missile", "Phantom Slash" },
+		{ "Ethereal Barrage", "Blood Rush" },
+		{ "Ethereal Spear", "Shinobi Kunai" },
+		{ "Salvation", "Healing Palm" },
+		{ "Strong Ethereal Spear", "Knife Bloom" },
+	};
+	std::string spellName = gemSpellName;
+	const auto wheelVocationId = m_player.getVocation()->getId();
+	if (wheelVocationId == 11 || wheelVocationId == 12) {
+		if (const auto it = assassinSpells.find(gemSpellName); it != assassinSpells.end()) {
+			spellName = it->second;
+		}
+	}	if (m_spellsBonuses.contains(spellName)) {
 		m_spellsBonuses[spellName].decrease.cooldown += bonus.decrease.cooldown;
 		m_spellsBonuses[spellName].decrease.manaCost += bonus.decrease.manaCost;
 		m_spellsBonuses[spellName].decrease.secondaryGroupCooldown += bonus.decrease.secondaryGroupCooldown;
 		m_spellsBonuses[spellName].increase.additionalTarget += bonus.increase.additionalTarget;
-		m_spellsBonuses[spellName].increase.area = bonus.increase.area;
+		m_spellsBonuses[spellName].increase.range += bonus.increase.range;
+		m_spellsBonuses[spellName].increase.area = m_spellsBonuses[spellName].increase.area || bonus.increase.area;
 		m_spellsBonuses[spellName].increase.criticalChance += bonus.increase.criticalChance;
 		m_spellsBonuses[spellName].increase.criticalDamage += bonus.increase.criticalDamage;
 		m_spellsBonuses[spellName].increase.damage += bonus.increase.damage;
@@ -1362,13 +1534,16 @@ int32_t PlayerWheel::getSpellBonus(const std::string &spellName, WheelSpellBoost
 }
 
 void PlayerWheel::addGems(NetworkMessage &msg) const {
-	const auto activeGems = getActiveGems();
-	msg.addByte(activeGems.size());
-	g_logger().debug("[{}] Player {} has {} active gems", __FUNCTION__, m_player.getName(), activeGems.size());
-	for (const auto &gem : activeGems) {
-		auto index = getGemIndex(gem.uuid);
-		g_logger().debug("[{}] Adding active gem: {} with index {}", __FUNCTION__, gem.toString(), index);
-		msg.add<uint16_t>(getGemIndex(gem.uuid));
+	// one entry per vessel (0xFFFF = empty), then the re-rolled mod that waits for a choice, if there is one: gem, slot, new mod
+	const bool hasPendingReshape = !m_pendingReshape.uuid.empty();
+	msg.addByte(static_cast<uint8_t>(m_activeGems.size() + (hasPendingReshape ? 3 : 0)));
+	for (const auto &gem : m_activeGems) {
+		msg.add<uint16_t>(gem ? getGemIndex(gem.uuid) : 0xFFFF);
+	}
+	if (hasPendingReshape) {
+		msg.add<uint16_t>(getGemIndex(m_pendingReshape.uuid));
+		msg.add<uint16_t>(m_pendingReshape.slot);
+		msg.add<uint16_t>(m_pendingReshape.modifier);
 	}
 
 	msg.add<uint16_t>(m_revealedGems.size());
@@ -1398,18 +1573,18 @@ void PlayerWheel::addGradeModifiers(NetworkMessage &msg) const {
 		msg.addByte(m_basicGrades[pos]);
 	}
 
-	msg.addByte(0x17); // Modifiers for specific per Vocations
-
 	const auto vocationBaseId = m_player.getVocation()->getBaseId();
 	const auto modsSupremeIt = modsSupremePositionByVocation.find(vocationBaseId);
 
 	if (modsSupremeIt != modsSupremePositionByVocation.end()) {
+		msg.addByte(static_cast<uint8_t>(modsSupremeIt->second.get().size())); // Modifiers for specific per Vocations
 		for (const auto &modPosition : modsSupremeIt->second.get()) {
 			const auto pos = static_cast<uint8_t>(modPosition);
 			msg.addByte(pos);
 			msg.addByte(m_supremeGrades[pos]);
 		}
 	} else {
+		msg.addByte(0);
 		g_logger().error("[{}] vocation base id: {}", std::source_location::current().function_name(), m_player.getVocation()->getBaseId());
 	}
 }
@@ -1419,6 +1594,10 @@ void PlayerWheel::improveGemGrade(WheelFragmentType_t fragmentType, uint8_t pos)
 	uint32_t value = 0;
 	uint8_t quantity = 0;
 	uint8_t grade = 0;
+
+	if (pos >= (fragmentType == WheelFragmentType_t::Lesser ? m_basicGrades.size() : m_supremeGrades.size())) {
+		return;
+	}
 
 	if (fragmentType == WheelFragmentType_t::Lesser) {
 		grade = m_basicGrades[pos];
@@ -1678,15 +1857,24 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 		g_logger().error("[parseSaveWheel] Player '{}' tried to select a slot without the valid requirements", m_player.getName());
 	}
 
-	// Gem Vessels
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
+	// Gem Vessels. The client sends four numbers, each holds the gems of two vessels (low byte, high byte, 0xFF = no gem)
+	for (uint8_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+		removeActiveGem(vessel);
+	}
+	for (uint8_t vessel = 0; vessel + 1 < m_activeGems.size(); vessel += 2) {
 		const bool hasGem = msg.getByte();
 		if (!hasGem) {
-			removeActiveGem(affinity);
 			continue;
 		}
-		const auto gemIndex = msg.get<uint16_t>();
-		setActiveGem(affinity, gemIndex);
+		const auto gemIndexes = msg.get<uint16_t>();
+		const auto firstGem = static_cast<uint8_t>(gemIndexes & 0xFF);
+		const auto secondGem = static_cast<uint8_t>(gemIndexes >> 8);
+		if (firstGem != noGemInVessel) {
+			setActiveGem(vessel, firstGem);
+		}
+		if (secondGem != noGemInVessel) {
+			setActiveGem(vessel + 1, secondGem);
+		}
 	}
 
 	// Player's bonus data is loaded, initialized, registered, and the function logs
@@ -1698,40 +1886,54 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 }
 
 void PlayerWheel::loadActiveGems() {
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		std::string key(magic_enum::enum_name(affinity));
-		auto uuidKV = gemsKV()->scoped("active")->get(key);
+	const auto findGem = [this](const std::shared_ptr<KV> &kv, const std::string &key) -> PlayerWheelGem {
+		const auto uuidKV = kv->get(key);
 		if (!uuidKV.has_value()) {
+			return {};
+		}
+		return getGem(uuidKV->get<StringType>());
+	};
+
+	const auto vesselsKV = gemsKV()->scoped("vessels");
+	if (vesselsKV->get("migrated").has_value()) {
+		for (uint8_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+			const auto gem = findGem(vesselsKV, std::to_string(vessel));
+			if (gem && gem.quality == gemVesselQualities[vessel] && !isGemActive(gem.uuid)) {
+				m_activeGems[vessel] = gem;
+			}
+		}
+		return;
+	}
+
+	// Soul Eater (Wheel of December 2026): the old wheel had one gem per domain. Each gem moves to the first free vessel of its
+	// quality. The old entries stay saved, so the old wheel could still read them.
+	const auto oldKV = gemsKV()->scoped("active");
+	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
+		const auto gem = findGem(oldKV, std::string(magic_enum::enum_name(affinity)));
+		if (!gem || isGemActive(gem.uuid)) {
 			continue;
 		}
-
-		auto uuid = uuidKV->get<StringType>();
-		if (uuid.empty()) {
-			continue;
+		for (uint8_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+			if (!m_activeGems[vessel] && gem.quality == gemVesselQualities[vessel]) {
+				m_activeGems[vessel] = gem;
+				break;
+			}
 		}
-
-		auto it = std::ranges::find_if(m_revealedGems, [&uuid](const auto &gem) {
-			return gem.uuid == uuid;
-		});
-
-		if (it == m_revealedGems.end()) {
-			continue;
-		}
-
-		m_activeGems[static_cast<uint8_t>(affinity)] = *it;
 	}
 }
 
 void PlayerWheel::saveActiveGems() const {
-	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
-		const std::string key(magic_enum::enum_name(affinity));
-		const auto &gem = m_activeGems[static_cast<uint8_t>(affinity)];
+	const auto vesselsKV = gemsKV()->scoped("vessels");
+	for (uint8_t vessel = 0; vessel < m_activeGems.size(); ++vessel) {
+		const auto &gem = m_activeGems[vessel];
+		const auto key = std::to_string(vessel);
 		if (gem) {
-			gemsKV()->scoped("active")->set(key, gem.uuid);
+			vesselsKV->set(key, gem.uuid);
 		} else {
-			gemsKV()->scoped("active")->remove(key);
+			vesselsKV->remove(key);
 		}
 	}
+	vesselsKV->set("migrated", true);
 }
 
 void PlayerWheel::loadRevealedGems() {
@@ -2122,9 +2324,11 @@ void PlayerWheel::reloadPlayerData() const {
 }
 
 void PlayerWheel::registerPlayerBonusData() {
-	addStat(WheelStat_t::HEALTH, m_playerBonusData.stats.health);
-	addStat(WheelStat_t::MANA, m_playerBonusData.stats.mana);
-	addStat(WheelStat_t::CAPACITY, m_playerBonusData.stats.capacity);
+	// Soul Eater (Wheel of December 2026): +5 health, mana and capacity for every unlocked mod grade
+	const int32_t gradeStats = getUnlockedGradeCount() * statsPerUnlockedGrade;
+	addStat(WheelStat_t::HEALTH, m_playerBonusData.stats.health + gradeStats);
+	addStat(WheelStat_t::MANA, m_playerBonusData.stats.mana + gradeStats);
+	addStat(WheelStat_t::CAPACITY, m_playerBonusData.stats.capacity + gradeStats);
 	addStat(WheelStat_t::MITIGATION, m_playerBonusData.mitigation * 100);
 	addStat(WheelStat_t::DAMAGE, m_playerBonusData.stats.damage);
 	addStat(WheelStat_t::HEALING, m_playerBonusData.stats.healing);
@@ -2457,17 +2661,7 @@ void PlayerWheel::printPlayerWheelMethodsBonusData(const PlayerWheelMethodsBonus
 		g_logger().debug("  healing: {}", bonusData.stats.healing);
 	}
 
-	g_logger().debug("Vessel Resonance:");
-	for (size_t i = 0; i < bonusData.unlockedVesselResonances.size(); ++i) {
-		const auto count = bonusData.unlockedVesselResonances[i];
-		if (count == 0) {
-			continue;
-		}
-
-		const auto affinity = static_cast<WheelGemAffinity_t>(i);
-		std::string affinityName(magic_enum::enum_name(affinity));
-		g_logger().debug("  Affinity: {} count: {}", affinityName, bonusData.unlockedVesselResonances[i]);
-	}
+	g_logger().debug("Gem vessels: {}", bonusData.gemVessels);
 
 	g_logger().debug("Skills:");
 	if (bonusData.skills.melee > 0) {
@@ -2658,32 +2852,16 @@ void PlayerWheel::resetRevelationState() {
 }
 
 void PlayerWheel::processActiveGems() {
-	auto activeGems = getActiveGems();
-	std::string playerName = m_player.getName();
-	for (const auto &[uuid, locked, affinity, quality, basicModifier1, basicModifier2, supremeModifier] : activeGems) {
-		if (uuid.empty()) {
-			g_logger().error("[{}] Player {} has an empty gem uuid", __FUNCTION__, playerName);
-			continue;
+	// every mod of a gem in an open vessel counts
+	const auto activeGems = getActiveGems();
+	for (const auto &gem : activeGems) {
+		g_logger().debug("[{}] {} of player {}", __FUNCTION__, gem.toString(), m_player.getName());
+		m_modifierContext->addStrategies(gem.basicModifier1, getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(gem.basicModifier1)));
+		if (gem.quality >= WheelGemQuality_t::Regular) {
+			m_modifierContext->addStrategies(gem.basicModifier2, getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(gem.basicModifier2)));
 		}
-
-		auto count = m_playerBonusData.unlockedVesselResonances[static_cast<uint8_t>(affinity)];
-		if (count >= 1) {
-			uint8_t grade = getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(basicModifier1));
-			std::string modifierName(magic_enum::enum_name(basicModifier1));
-			g_logger().debug("[{}] Adding basic modifier 1 {} to player {} from {} gem affinity {}", __FUNCTION__, modifierName, playerName, magic_enum::enum_name(quality), magic_enum::enum_name(affinity));
-			m_modifierContext->addStrategies(basicModifier1, grade);
-		}
-		if (count >= 2 && quality >= WheelGemQuality_t::Regular) {
-			uint8_t grade = getGemGrade(WheelFragmentType_t::Lesser, static_cast<uint8_t>(basicModifier2));
-			std::string modifierName(magic_enum::enum_name(basicModifier2));
-			g_logger().debug("[{}] Adding basic modifier 2 {} to player {} from {} gem affinity {}", __FUNCTION__, modifierName, playerName, magic_enum::enum_name(quality), magic_enum::enum_name(affinity));
-			m_modifierContext->addStrategies(basicModifier2, grade);
-		}
-		if (count >= 3 && quality >= WheelGemQuality_t::Greater) {
-			uint8_t grade = getGemGrade(WheelFragmentType_t::Greater, static_cast<uint8_t>(supremeModifier));
-			std::string modifierName(magic_enum::enum_name(supremeModifier));
-			g_logger().debug("[{}] Adding supreme modifier {} to player {} from {} gem affinity {}", __FUNCTION__, modifierName, playerName, magic_enum::enum_name(quality), magic_enum::enum_name(affinity));
-			m_modifierContext->addStrategies(supremeModifier, grade);
+		if (gem.quality >= WheelGemQuality_t::Greater) {
+			m_modifierContext->addStrategies(gem.supremeModifier, getGemGrade(WheelFragmentType_t::Greater, static_cast<uint8_t>(gem.supremeModifier)));
 		}
 	}
 
@@ -2873,6 +3051,7 @@ WheelStageEnum_t PlayerWheel::getPlayerSliceStage(const std::string &color) cons
 		}
 	}
 
+	totalPoints += m_playerBonusData.revelationMastery[affinityNumber];
 	totalPoints += m_modsMaxGrade;
 
 	if (totalPoints >= static_cast<int>(WheelStagePointsEnum_t::THREE)) {
@@ -2916,7 +3095,7 @@ bool PlayerWheel::checkBattleInstinct() {
 	uint16_t creaturesNearby = Spectators().find<Monster>(m_player.getPosition(), false, 1, 1, 1, 1, false).excludePlayerMaster().size();
 	if (creaturesNearby >= 5) {
 		m_creaturesNearby = creaturesNearby;
-		creaturesNearby -= 4;
+		creaturesNearby = std::min<uint16_t>(creaturesNearby, 8) - 4; // counts up to 8 creatures
 		const uint16_t meleeSkill = 1 * creaturesNearby;
 		const uint16_t shieldSkill = 6 * creaturesNearby;
 		if (getMajorStat(WheelMajor_t::MELEE) != meleeSkill || getMajorStat(WheelMajor_t::SHIELD) != shieldSkill) {
@@ -2980,8 +3159,8 @@ bool PlayerWheel::checkBallisticMastery() {
 	setOnThinkTimer(WheelOnThink_t::BALLISTIC_MASTERY, OTSYS_TIME() + 2000);
 	bool updateClient = false;
 	constexpr int32_t newCritical = 1000;
-	constexpr uint16_t newHolyBonus = 2; // 2%
-	constexpr uint16_t newPhysicalBonus = 2; // 2%
+	constexpr uint16_t newHolyBonus = 4; // 4%
+	constexpr uint16_t newPhysicalBonus = 4; // 4%
 
 	const auto &item = m_player.getWeapon();
 	// Soul Eater: the Assassin (11) / Shadow Ninja (12) get +10% critical extra damage with any wielded weapon (no bow/crossbow rules)
@@ -3794,7 +3973,7 @@ int32_t PlayerWheel::getStat(WheelStat_t type) const {
 int32_t PlayerWheel::getResistance(CombatType_t type) const {
 	auto index = combatTypeToIndex(type);
 	try {
-		return m_resistance.at(index);
+		return std::min(m_resistance.at(index), maxGemResistance);
 	} catch (const std::out_of_range &e) {
 		g_logger().error("[{}]. Instant type {}. Error message: {}", __FUNCTION__, index, e.what());
 	}
