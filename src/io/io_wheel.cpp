@@ -20,6 +20,7 @@
 #define MITIGATION_INCREASE 0.075
 #define MANA_LEECH_INCREASE 0.25
 #define HEALTH_LEECH_INCREASE 0.75
+#define REVELATION_MASTERY_INCREASE 125 // promotion points
 
 /**
  * @brief This namespace groups together variables, functions, and class definitions within a specific scope.
@@ -264,15 +265,15 @@ void IOWheel::initializeDruidSpells() {
 	m_wheelBonusData.spells.druid[1].grade[1].increase.heal = 4;
 	m_wheelBonusData.spells.druid[1].grade[2].increase.area = true;
 
-	m_wheelBonusData.spells.druid[2].name = "Nature's Embrace";
-	m_wheelBonusData.spells.druid[2].grade[1].increase.heal = 11;
-	m_wheelBonusData.spells.druid[2].grade[2].decrease.cooldown = 10;
+	m_wheelBonusData.spells.druid[2].name = "Heal Friend"; // Soul Eater (Wheel of December 2026): was Nature's Embrace
+	m_wheelBonusData.spells.druid[2].grade[1].increase.heal = 4;
+	m_wheelBonusData.spells.druid[2].grade[2].increase.heal = 6;
 
 	m_wheelBonusData.spells.druid[3].name = "Terra Wave";
 	m_wheelBonusData.spells.druid[3].grade[1].increase.damage = static_cast<int>(std::round(6.5));
 	m_wheelBonusData.spells.druid[3].grade[2].leech.life = 10;
 
-	// Soul Eater: druid wheel like real Tibia. Heal Friend left the wheel; Strong Ice Wave moved to the red 50 / blue 200 slots;
+	// Soul Eater: druid wheel like real Tibia. Strong Ice Wave moved to the red 50 / blue 200 slots;
 	// red 200 / blue 50 are Augmented Forked Spells (I: -2s cooldown, II: jumps to +1 additional target) for both Forked spells.
 	m_wheelBonusData.spells.druid[4].name = "Forked Thorns";
 	m_wheelBonusData.spells.druid[4].grade[1].decrease.cooldown = 2;
@@ -293,14 +294,14 @@ void IOWheel::initializeKnightSpells() {
 	m_wheelBonusData.spells.knight[1].grade[2].increase.damage = static_cast<int>(std::round(12.5));
 
 	// Soul Eater (Vocation Adjustments 2026): Augmented Shield Slam replaces Augmented Chivalrous Challenge.
-	// I: +15% life leech. II: +25% damage reduction (as on Crystal Server, this field has no effect yet).
+	// I: +15% life leech. II: 25% less damage from the next hostile auto attack (shield_slam.lua).
 	m_wheelBonusData.spells.knight[2].name = "Shield Slam";
 	m_wheelBonusData.spells.knight[2].grade[1].leech.life = 15;
 	m_wheelBonusData.spells.knight[2].grade[2].increase.damageReduction = 25;
 
 	m_wheelBonusData.spells.knight[3].name = "Intense Wound Cleansing";
 	m_wheelBonusData.spells.knight[3].grade[1].increase.heal = 125;
-	m_wheelBonusData.spells.knight[3].grade[2].decrease.cooldown = 300; // Soul Eater (Vocation Adjustments 2026): was 60
+	m_wheelBonusData.spells.knight[3].grade[2].decrease.cooldown = 60;
 
 	m_wheelBonusData.spells.knight[4].name = "Fierce Berserk";
 	m_wheelBonusData.spells.knight[4].grade[1].decrease.manaCost = 30;
@@ -319,24 +320,26 @@ void IOWheel::initializePaladinSpells() {
 
 	m_wheelBonusData.spells.paladin[2].name = "Divine Dazzle";
 	m_wheelBonusData.spells.paladin[2].grade[1].increase.additionalTarget = 2;
+	m_wheelBonusData.spells.paladin[2].grade[2].increase.additionalTarget = 2; // the target count is read per grade
 	m_wheelBonusData.spells.paladin[2].grade[2].increase.duration = 4;
 	m_wheelBonusData.spells.paladin[2].grade[2].decrease.cooldown = 8;
 
-	// Soul Eater (Vocation Adjustments 2026): Augmented Divine Barrage replaces Augmented Swift Foot. I: +10% base damage, II: +15% more.
+	// Soul Eater (Vocation Adjustments 2026): Augmented Divine Barrage replaces Augmented Swift Foot. I: +8% base damage, II: +12% more.
 	m_wheelBonusData.spells.paladin[3].name = "Divine Barrage";
-	m_wheelBonusData.spells.paladin[3].grade[1].increase.damage = 10;
-	m_wheelBonusData.spells.paladin[3].grade[2].increase.damage = 15;
+	m_wheelBonusData.spells.paladin[3].grade[1].increase.damage = 8;
+	m_wheelBonusData.spells.paladin[3].grade[2].increase.damage = 12;
 
 	m_wheelBonusData.spells.paladin[4].name = "Divine Caldera";
 	m_wheelBonusData.spells.paladin[4].grade[1].decrease.manaCost = 20;
-	m_wheelBonusData.spells.paladin[4].grade[2].increase.damage = 9; // Soul Eater (Vocation Adjustments 2026): 8.5%, rounded like Crystal Server
+	m_wheelBonusData.spells.paladin[4].grade[2].increase.damage = 10;
 }
 
 void IOWheel::initializeSorcererSpells() {
 	// Soul Eater (Vocation Adjustments 2026): Augmented Magic Shield -> Augmented Death Echo.
-	// I: +5% base damage, II: the second blast comes after 1 second instead of 2. Both are applied
-	// in death_echo.lua (it reads the grade with upgradeSpellsWOD), because the spell hits around its target.
+	// I: -2s cooldown, II: +12% base damage.
 	m_wheelBonusData.spells.sorcerer[0].name = "Death Echo";
+	m_wheelBonusData.spells.sorcerer[0].grade[1].decrease.cooldown = 2;
+	m_wheelBonusData.spells.sorcerer[0].grade[2].increase.damage = 12;
 
 	// Soul Eater (Vocation Adjustments 2026): Augmented Sap Strength -> Augmented Special Spells
 	// (Lightning, Strong Energy Strike, Strong Flame Strike). I: -4s cooldown, II: +50% base damage.
@@ -346,11 +349,11 @@ void IOWheel::initializeSorcererSpells() {
 
 	m_wheelBonusData.spells.sorcerer[2].name = "Energy Wave";
 	m_wheelBonusData.spells.sorcerer[2].grade[1].increase.area = true;
+	m_wheelBonusData.spells.sorcerer[2].grade[2].increase.area = true; // the area is read per grade, so grade II has to keep it
 	m_wheelBonusData.spells.sorcerer[2].grade[2].increase.damage = 10;
 
 	m_wheelBonusData.spells.sorcerer[3].name = "Great Fire Wave";
 	m_wheelBonusData.spells.sorcerer[3].grade[1].increase.criticalDamage = 15;
-	m_wheelBonusData.spells.sorcerer[3].grade[1].increase.criticalChance = 10; // Soul Eater (Vocation Adjustments 2026)
 	m_wheelBonusData.spells.sorcerer[3].grade[2].increase.damage = 5;
 
 	m_wheelBonusData.spells.sorcerer[4].name = "Any_Focus_Mage_Spell";
@@ -367,14 +370,15 @@ void IOWheel::initializeMonkSpells() {
 
 	// Mystic Repulse: Grade 1 reduces cooldown; Grade 2 increases damage
 	m_wheelBonusData.spells.monk[1].name = "Mystic Repulse";
-	m_wheelBonusData.spells.monk[1].grade[1].decrease.cooldown = 6;
-	m_wheelBonusData.spells.monk[1].grade[2].increase.damage = 40; // Soul Eater (Vocation Adjustments 2026): was 60
+	m_wheelBonusData.spells.monk[1].grade[1].decrease.cooldown = 4;
+	m_wheelBonusData.spells.monk[1].grade[2].increase.damage = 60;
 
-	// Chained Penance: Grade 1 adds 1 extra target; Grade 2 adds 1 more (Soul Eater, Vocation Adjustments 2026: was +18% damage)
-	// (the target count is read per grade, so grade 2 holds the total of +2)
+	// Chained Penance: Grade 1 adds 1 extra target; Grade 2 adds 18% damage
+	// (the target count is read per grade, so grade 2 has to keep the +1)
 	m_wheelBonusData.spells.monk[2].name = "Chained Penance";
 	m_wheelBonusData.spells.monk[2].grade[1].increase.additionalTarget = 1;
-	m_wheelBonusData.spells.monk[2].grade[2].increase.additionalTarget = 2;
+	m_wheelBonusData.spells.monk[2].grade[2].increase.additionalTarget = 1;
+	m_wheelBonusData.spells.monk[2].grade[2].increase.damage = 18;
 
 	// Flurry of Blows: Grade 1 enlarges the area (flurry_of_blows.lua, kept at grade 2); Grade 2 increases damage
 	m_wheelBonusData.spells.monk[3].name = "Flurry of Blows";
@@ -383,10 +387,10 @@ void IOWheel::initializeMonkSpells() {
 	m_wheelBonusData.spells.monk[3].grade[2].increase.damage = 15;
 
 	// Soul Eater (Vocation Adjustments 2026): Augmented Thousand Fist Blows replaces Augmented Sweeping Takedown.
-	// Grade 1: +40% critical extra damage; Grade 2: -6s cooldown
+	// Grade 1: +40% critical extra damage; Grade 2: -4s cooldown
 	m_wheelBonusData.spells.monk[4].name = "Thousand Fist Blows";
 	m_wheelBonusData.spells.monk[4].grade[1].increase.criticalDamage = 40;
-	m_wheelBonusData.spells.monk[4].grade[2].decrease.cooldown = 6;
+	m_wheelBonusData.spells.monk[4].grade[2].decrease.cooldown = 4;
 }
 
 // Soul Eater: the Assassin shares the Paladin wheel layout, but its five augmented-spell slices unlock Assassin spells.
@@ -460,9 +464,17 @@ void IOWheel::addSpell(const std::shared_ptr<Player> &player, PlayerWheelMethods
 	}
 }
 
-void IOWheel::addVesselResonance(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, WheelGemAffinity_t affinity, uint16_t points) const {
+void IOWheel::addGemVessel(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, uint16_t points) const {
 	if (isMaxPointAddedToSlot(player, points, slotType)) {
-		bonusData.unlockedVesselResonances[static_cast<uint8_t>(affinity)]++;
+		bonusData.gemVessels++;
+		bonusData.stats.damage += 1;
+		bonusData.stats.healing += 1;
+	}
+}
+
+void IOWheel::addRevelationMastery(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, WheelGemAffinity_t affinity, uint16_t points) const {
+	if (isMaxPointAddedToSlot(player, points, slotType)) {
+		bonusData.revelationMastery[static_cast<uint8_t>(affinity)] += REVELATION_MASTERY_INCREASE;
 	}
 }
 
@@ -560,7 +572,9 @@ void IOWheel::slotGreenTop100(const std::shared_ptr<Player> &player, uint16_t po
 	} else {
 		bonusData.stats.health += 1 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_100, WheelGemAffinity_t::Green, points);
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_GREEN_TOP_100)) {
+		bonusData.leech.lifeLeech += HEALTH_LEECH_INCREASE;
+	}
 }
 
 // SLOT_RED_TOP_100 = 4
@@ -598,7 +612,7 @@ void IOWheel::slotRedTop150(const std::shared_ptr<Player> &player, uint16_t poin
 	} else {
 		bonusData.stats.health += 1 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_RED_TOP_150, WheelGemAffinity_t::Red, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_RED_TOP_150, points);
 }
 
 // SLOT_RED_200 = 6
@@ -623,7 +637,7 @@ void IOWheel::slotRed200(const std::shared_ptr<Player> &player, uint16_t points,
 		bonusData.stats.health += 1 * points;
 		bonusData.stats.mana += 6 * points;
 	} else {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_200, points, "Thousand Fist Blows");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_200, points, "Chained Penance");
 		bonusData.stats.health += 2 * points;
 		bonusData.stats.mana += 2 * points;
 	}
@@ -632,13 +646,13 @@ void IOWheel::slotRed200(const std::shared_ptr<Player> &player, uint16_t points,
 // SLOT_GREEN_BOTTOM_150 = 7
 void IOWheel::slotGreenBottom150(const std::shared_ptr<Player> &player, uint16_t points, uint8_t, PlayerWheelMethodsBonusData &bonusData) const {
 	bonusData.mitigation += MITIGATION_INCREASE * points;
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_GREEN_BOTTOM_150, WheelGemAffinity_t::Green, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_GREEN_BOTTOM_150, points);
 }
 
 // SLOT_GREEN_MIDDLE_100 = 8
 void IOWheel::slotGreenMiddle100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
 	if (isKnight(vocationCipId)) {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Groundshaker");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Shield Slam");
 		bonusData.stats.health += 3 * points;
 	} else if (isPaladin(vocationCipId) || isMonk(vocationCipId)) {
 		if (isPaladin(vocationCipId)) {
@@ -649,7 +663,9 @@ void IOWheel::slotGreenMiddle100(const std::shared_ptr<Player> &player, uint16_t
 		bonusData.stats.health += 2 * points;
 	} else {
 		if (isSorcerer(vocationCipId)) {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Death Echo");
+			for (const std::string &specialSpellName : InternalPlayerWheel::m_specialSpells) {
+				addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, specialSpellName);
+			}
 		} else {
 			addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Mass Healing");
 		}
@@ -668,9 +684,7 @@ void IOWheel::slotGreenTop75(const std::shared_ptr<Player> &player, uint16_t poi
 	} else {
 		bonusData.stats.mana += 2 * points;
 	}
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_GREEN_TOP_75)) {
-		bonusData.leech.lifeLeech += HEALTH_LEECH_INCREASE;
-	}
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_75, WheelGemAffinity_t::Green, points);
 }
 
 // SLOT_RED_TOP_75 = 10
@@ -682,24 +696,22 @@ void IOWheel::slotRedTop75(const std::shared_ptr<Player> &player, uint16_t point
 	} else {
 		bonusData.stats.capacity += 2 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_RED_TOP_75, WheelGemAffinity_t::Red, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_RED_TOP_75, points);
 }
 
 // SLOT_RED_MIDDLE_100 = 11
 void IOWheel::slotRedMiddle100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
 	if (isKnight(vocationCipId)) {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Shield Slam");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Groundshaker");
 		bonusData.stats.mana += 1 * points;
 	} else if (isPaladin(vocationCipId)) {
 		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Divine Dazzle");
 		bonusData.stats.mana += 3 * points;
 	} else if (isSorcerer(vocationCipId) || isDruid(vocationCipId)) {
 		if (isSorcerer(vocationCipId)) {
-			for (const std::string &specialSpellName : InternalPlayerWheel::m_specialSpells) {
-				addSpell(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, specialSpellName);
-			}
+			addSpell(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Death Echo");
 		} else {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Nature's Embrace");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Heal Friend");
 		}
 		bonusData.stats.mana += 6 * points;
 	} else {
@@ -731,7 +743,7 @@ void IOWheel::slotGreenBottom100(const std::shared_ptr<Player> &player, uint16_t
 		if (isPaladin(vocationCipId)) {
 			addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_BOTTOM_100, points, "Divine Barrage");
 		} else {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_BOTTOM_100, points, "Chained Penance");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_GREEN_BOTTOM_100, points, "Flurry of Blows");
 		}
 		bonusData.stats.health += 2 * points;
 	} else {
@@ -779,7 +791,7 @@ void IOWheel::slotGreen50(const std::shared_ptr<Player> &player, uint16_t points
 	} else {
 		bonusData.stats.capacity += 2 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_GREEN_50, WheelGemAffinity_t::Green, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_GREEN_50, points);
 }
 
 // SLOT_RED_50 = 16
@@ -794,7 +806,7 @@ void IOWheel::slotRed50(const std::shared_ptr<Player> &player, uint16_t points, 
 	} else if (isDruid(vocationCipId)) {
 		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_50, points, "Strong Ice Wave");
 	} else {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_50, points, "Flurry of Blows");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_RED_50, points, "Thousand Fist Blows");
 	}
 }
 
@@ -807,9 +819,7 @@ void IOWheel::slotRedBottom75(const std::shared_ptr<Player> &player, uint16_t po
 	} else {
 		bonusData.stats.capacity += 2 * points;
 	}
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_RED_BOTTOM_75)) {
-		bonusData.leech.lifeLeech += HEALTH_LEECH_INCREASE;
-	}
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_75, WheelGemAffinity_t::Red, points);
 }
 
 // SLOT_RED_BOTTOM_100 = 18
@@ -823,13 +833,17 @@ void IOWheel::slotRedBottom100(const std::shared_ptr<Player> &player, uint16_t p
 	} else {
 		bonusData.stats.mana += 2 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_100, WheelGemAffinity_t::Red, points);
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_RED_BOTTOM_100)) {
+		bonusData.leech.lifeLeech += HEALTH_LEECH_INCREASE;
+	}
 }
 
 // SLOT_BLUE_TOP_100 = 19
 void IOWheel::slotBlueTop100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t, PlayerWheelMethodsBonusData &bonusData) const {
 	bonusData.mitigation += MITIGATION_INCREASE * points;
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_100, WheelGemAffinity_t::Blue, points);
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_BLUE_TOP_100)) {
+		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
+	}
 }
 
 // SLOT_BLUE_TOP_75 = 20
@@ -841,9 +855,7 @@ void IOWheel::slotBlueTop75(const std::shared_ptr<Player> &player, uint16_t poin
 	} else {
 		bonusData.stats.health += 1 * points;
 	}
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_BLUE_TOP_75)) {
-		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
-	}
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_75, WheelGemAffinity_t::Blue, points);
 }
 
 // SLOT_BLUE_50 = 21
@@ -865,7 +877,7 @@ void IOWheel::slotBlue50(const std::shared_ptr<Player> &player, uint16_t points,
 		}
 		bonusData.stats.mana += 6 * points;
 	} else {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_50, points, "Thousand Fist Blows");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_50, points, "Chained Penance");
 		bonusData.stats.mana += 2 * points;
 	}
 }
@@ -879,7 +891,7 @@ void IOWheel::slotPurple50(const std::shared_ptr<Player> &player, uint16_t point
 	} else {
 		bonusData.stats.health += 1 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_PURPLE_50, WheelGemAffinity_t::Purple, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_PURPLE_50, points);
 }
 
 // SLOT_PURPLE_TOP_75 = 23
@@ -909,19 +921,19 @@ void IOWheel::slotPurpleTop75(const std::shared_ptr<Player> &player, uint16_t po
 void IOWheel::slotPurpleTop100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
 	if (isKnight(vocationCipId) || isMonk(vocationCipId)) {
 		if (isKnight(vocationCipId)) {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Groundshaker");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Intense Wound Cleansing");
 		} else {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Mass Spirit Mend");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Flurry of Blows");
 		}
 		bonusData.stats.capacity += 5 * points;
 	} else if (isPaladin(vocationCipId)) {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Strong Ethereal Spear");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Divine Barrage");
 		bonusData.stats.capacity += 4 * points;
 	} else {
 		if (isSorcerer(vocationCipId)) {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Death Echo");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Energy Wave");
 		} else {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Mass Healing");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Terra Wave");
 		}
 		bonusData.stats.capacity += 2 * points;
 	}
@@ -945,16 +957,14 @@ void IOWheel::slotBlueTop150(const std::shared_ptr<Player> &player, uint16_t poi
 void IOWheel::slotBlueMiddle100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
 	bonusData.mitigation += MITIGATION_INCREASE * points;
 	if (isKnight(vocationCipId)) {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Shield Slam");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Groundshaker");
 	} else if (isPaladin(vocationCipId)) {
 		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Divine Dazzle");
 	} else if (isSorcerer(vocationCipId) || isDruid(vocationCipId)) {
 		if (isSorcerer(vocationCipId)) {
-			for (const std::string &specialSpellName : InternalPlayerWheel::m_specialSpells) {
-				addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, specialSpellName);
-			}
+			addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Death Echo");
 		} else {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Nature's Embrace");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Heal Friend");
 		}
 	} else {
 		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Mystic Repulse");
@@ -970,34 +980,34 @@ void IOWheel::slotBlueBottom75(const std::shared_ptr<Player> &player, uint16_t p
 	} else {
 		bonusData.stats.health += 1 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_BLUE_BOTTOM_75, WheelGemAffinity_t::Blue, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_BLUE_BOTTOM_75, points);
 }
 
 // SLOT_PURPLE_BOTTOM_75 = 28
 void IOWheel::slotPurpleBottom75(const std::shared_ptr<Player> &player, uint16_t points, uint8_t, PlayerWheelMethodsBonusData &bonusData) const {
 	bonusData.mitigation += MITIGATION_INCREASE * points;
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_PURPLE_BOTTOM_75)) {
-		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
-	}
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_75, WheelGemAffinity_t::Purple, points);
 }
 
 // SLOT_PURPLE_MIDDLE_100 = 29
 void IOWheel::slotPurpleMiddle100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
 	if (isKnight(vocationCipId) || isMonk(vocationCipId)) {
 		if (isKnight(vocationCipId)) {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Intense Wound Cleansing");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Shield Slam");
 		} else {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Chained Penance");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Mass Spirit Mend");
 		}
 		bonusData.stats.capacity += 5 * points;
 	} else if (isPaladin(vocationCipId)) {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Divine Barrage");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Strong Ethereal Spear");
 		bonusData.stats.capacity += 4 * points;
 	} else {
 		if (isSorcerer(vocationCipId)) {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Energy Wave");
+			for (const std::string &specialSpellName : InternalPlayerWheel::m_specialSpells) {
+				addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, specialSpellName);
+			}
 		} else {
-			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Terra Wave");
+			addSpell(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Mass Healing");
 		}
 		bonusData.stats.capacity += 2 * points;
 	}
@@ -1014,7 +1024,7 @@ void IOWheel::slotPurpleTop150(const std::shared_ptr<Player> &player, uint16_t p
 	} else {
 		bonusData.stats.mana += 2 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_150, WheelGemAffinity_t::Purple, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_150, points);
 }
 
 // SLOT_BLUE_200 = 31
@@ -1036,7 +1046,7 @@ void IOWheel::slotBlue200(const std::shared_ptr<Player> &player, uint16_t points
 		bonusData.stats.health += 1 * points;
 		bonusData.stats.mana += 6 * points;
 	} else {
-		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_200, points, "Flurry of Blows");
+		addSpell(player, bonusData, WheelSlots_t::SLOT_BLUE_200, points, "Thousand Fist Blows");
 		bonusData.stats.health += 2 * points;
 		bonusData.stats.mana += 2 * points;
 	}
@@ -1051,7 +1061,7 @@ void IOWheel::slotBlueBottom150(const std::shared_ptr<Player> &player, uint16_t 
 	} else {
 		bonusData.stats.capacity += 2 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_BLUE_BOTTOM_150, WheelGemAffinity_t::Blue, points);
+	addGemVessel(player, bonusData, WheelSlots_t::SLOT_BLUE_BOTTOM_150, points);
 }
 
 // SLOT_BLUE_BOTTOM_100 = 33
@@ -1078,7 +1088,9 @@ void IOWheel::slotPurpleBottom100(const std::shared_ptr<Player> &player, uint16_
 	} else {
 		bonusData.stats.capacity += 2 * points;
 	}
-	addVesselResonance(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_100, WheelGemAffinity_t::Purple, points);
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_PURPLE_BOTTOM_100)) {
+		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
+	}
 }
 
 // SLOT_PURPLE_BOTTOM_150 = 35
