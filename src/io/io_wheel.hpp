@@ -315,7 +315,10 @@ private:
 	 * @param slotType The slot type to check the points against.
 	 * @param points The number of points required to add the vessel resonance.
 	 */
-	void addVesselResonance(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, WheelGemAffinity_t affinity, uint16_t points) const;
+	void addGemVessel(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, uint16_t points) const;
+
+	/// Revelation Mastery slice: extra promotion points for the revelation perk of the given domain
+	void addRevelationMastery(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, WheelGemAffinity_t affinity, uint16_t points) const;
 
 	/**
 	 * @brief Initialize the wheel map functions.
