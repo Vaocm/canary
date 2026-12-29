@@ -4871,7 +4871,7 @@ int PlayerFunctions::luaPlayerGetWheelSpellGemHealing(lua_State* L) {
 		return 0;
 	}
 
-	lua_pushnumber(L, player->wheel().getSpellBonus(Lua::getString(L, 2), WheelSpellBoost_t::HEAL));
+	lua_pushnumber(L, player->wheel().getSpellBonus(Lua::getString(L, 2), WheelSpellBoost_t::HEAL) / 100.0);
 	return 1;
 }
 
