@@ -8098,12 +8098,9 @@ float Game::pvpLevelDifferenceDamageMultiplier(const std::shared_ptr<Player> &at
 	return levelDiffRate;
 }
 
-// Soul Eater: true while the Monk's Sanctuary is active and the creature stands right next to the Monk
+// Soul Eater: true when the Monk has the Sanctuary perk and the creature stands right next to the Monk (the field itself is not needed)
 static bool seSanctuaryAdjacent(const std::shared_ptr<Player> &player, const std::shared_ptr<Creature> &creature) {
 	if (!player || !creature || !player->wheel().getInstant(WheelInstant_t::SANCTUARY)) {
-		return false;
-	}
-	if (!player->hasCondition(CONDITION_ATTRIBUTES, magic_enum::enum_integer(AttrSubId_t::Sanctuary))) {
 		return false;
 	}
 	const Position &casterPos = player->getPosition();
@@ -8122,16 +8119,16 @@ void Game::applyWheelOfDestinyHealing(CombatDamage &damage, const std::shared_pt
 			damage.secondary.value += attackerPlayer->wheel().getStat(WheelStat_t::HEALING);
 		}
 
-		// Soul Eater (Vocation Adjustments 2026): Battle Healing boosts your own spell and rune healing by 10%, or 30% with a shield.
+		// Soul Eater (Vocation Adjustments 2026): Battle Healing boosts your own spell and rune healing by 10%, or 20% with a shield.
 		if ((!damage.instantSpellName.empty() || !damage.runeSpellName.empty()) && attackerPlayer->wheel().getInstant("Battle Healing")) {
-			const double battleHealingFactor = attackerPlayer->hasRealShield() ? 1.30 : 1.10;
+			const double battleHealingFactor = attackerPlayer->hasRealShield() ? 1.20 : 1.10;
 			damage.primary.value = static_cast<int32_t>(std::round(damage.primary.value * battleHealingFactor));
 			if (damage.secondary.value != 0) {
 				damage.secondary.value = static_cast<int32_t>(std::round(damage.secondary.value * battleHealingFactor));
 			}
 		}
 
-		// Soul Eater (Vocation Adjustments 2026): during Sanctuary, allies next to the Monk are healed 10% more
+		// Soul Eater (Vocation Adjustments 2026): with Sanctuary, allies next to the Monk are healed 10% more
 		if (target && target != attackerPlayer && seSanctuaryAdjacent(attackerPlayer, target)) {
 			damage.primary.value = static_cast<int32_t>(std::round(damage.primary.value * 1.10));
 		}
@@ -8468,14 +8465,14 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 			damage.primary.value *= target->getBuff(BUFF_DAMAGERECEIVED) / 100.;
 			damage.secondary.value *= target->getBuff(BUFF_DAMAGERECEIVED) / 100.;
 		}
-		// Soul Eater (Vocation Adjustments 2026): Combat Mastery (Knight). Deal +1% damage per 12/10/8% of the target's missing
-		// health (doubled with a two-handed weapon); take -1% damage per 12/10/8% of your own missing health (doubled with a
-		// shield, at most 50%). 12/10/8 = stage 1/2/3.
+		// Soul Eater (Vocation Adjustments 2026): Combat Mastery (Knight). Deal +1% damage per 14/12/10% of the target's missing
+		// health (doubled with a two-handed weapon); take -1% damage per 14/12/10% of your own missing health (doubled with a
+		// shield, at most 50%). 14/12/10 = stage 1/2/3.
 		if (seRealOrigin != ORIGIN_NONE && damage.primary.type != COMBAT_HEALING) {
 			if (attackerPlayer && target && target->getMaxHealth() > 0) {
 				const uint8_t stage = attackerPlayer->wheel().getStage(WheelStage_t::COMBAT_MASTERY);
 				if (stage > 0) {
-					const int32_t threshold = stage >= 3 ? 8 : (stage >= 2 ? 10 : 12);
+					const int32_t threshold = stage >= 3 ? 10 : (stage >= 2 ? 12 : 14);
 					const int32_t targetMissingPct = static_cast<int32_t>((static_cast<int64_t>(target->getMaxHealth() - target->getHealth()) * 100) / target->getMaxHealth());
 					int32_t bonusPct = targetMissingPct / threshold;
 					const auto &weapon = attackerPlayer->getWeapon();
@@ -8491,7 +8488,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 			if (targetPlayer && targetPlayer->getMaxHealth() > 0) {
 				const uint8_t stage = targetPlayer->wheel().getStage(WheelStage_t::COMBAT_MASTERY);
 				if (stage > 0) {
-					const int32_t threshold = stage >= 3 ? 8 : (stage >= 2 ? 10 : 12);
+					const int32_t threshold = stage >= 3 ? 10 : (stage >= 2 ? 12 : 14);
 					const int32_t ownMissingPct = static_cast<int32_t>((static_cast<int64_t>(targetPlayer->getMaxHealth() - targetPlayer->getHealth()) * 100) / targetPlayer->getMaxHealth());
 					int32_t reductionPct = ownMissingPct / threshold;
 					if (targetPlayer->hasRealShield()) {
@@ -11581,7 +11578,7 @@ void Game::playerWheelGemAction(uint32_t playerId, NetworkMessage &msg) {
 			player->wheel().revealGem(static_cast<WheelGemQuality_t>(param));
 			break;
 		case WheelGemAction_t::SwitchDomain:
-			player->wheel().switchGemDomain(param);
+			// Soul Eater (Wheel of December 2026): gems have no domain any more
 			break;
 		case WheelGemAction_t::ToggleLock:
 			player->wheel().toggleGemLock(param);
@@ -11589,6 +11586,17 @@ void Game::playerWheelGemAction(uint32_t playerId, NetworkMessage &msg) {
 		case WheelGemAction_t::ImproveGrade:
 			pos = msg.getByte();
 			player->wheel().improveGemGrade(static_cast<WheelFragmentType_t>(param), pos);
+			break;
+		case WheelGemAction_t::ReshapeSlot1:
+		case WheelGemAction_t::ReshapeSlot2:
+		case WheelGemAction_t::ReshapeSlot3:
+			player->wheel().reshapeGem(param, static_cast<uint8_t>(action - static_cast<uint8_t>(WheelGemAction_t::ReshapeSlot1)));
+			break;
+		case WheelGemAction_t::ReshapeKeepOld:
+			player->wheel().resolveGemReshape(false);
+			break;
+		case WheelGemAction_t::ReshapeTakeNew:
+			player->wheel().resolveGemReshape(true);
 			break;
 		default:
 			g_logger().error("[{}] player {} is trying to do invalid action {} on wheel", __FUNCTION__, player->getName(), action);
