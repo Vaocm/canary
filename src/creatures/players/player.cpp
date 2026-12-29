@@ -13241,10 +13241,10 @@ void Player::seStanceSpellAdjust(CombatDamage &damage, uint16_t &critChance, int
 			seElementArmed = true;
 		}
 		// Soul Eater (Vocation Adjustments 2026): Wheel of Destiny "Lord of Destruction" (replaces Drain Body, uses its stage 0-3)
-		// adds +2/3/4% base power (Flames), +2/3/4% critical hit chance (Thunder) or +15/22.5/30% critical extra damage (Decay).
+		// adds +2/3/4% base power (Flames), +2/3/4% critical hit chance (Thunder) or +15/25.5/30% critical extra damage (Decay).
 		static constexpr double lordFlames[4] = { 0.0, 0.02, 0.03, 0.04 };
 		static constexpr int32_t lordThunder[4] = { 0, 200, 300, 400 };
-		static constexpr int32_t lordDecay[4] = { 0, 1500, 2250, 3000 };
+		static constexpr int32_t lordDecay[4] = { 0, 1500, 2550, 3000 };
 		const uint8_t lordStage = std::min<uint8_t>(3, wheel().getStage(WheelStage_t::DRAIN_BODY));
 		switch (seStance[0]) {
 			case SeStance::MasterFlames: {
