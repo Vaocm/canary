@@ -824,7 +824,8 @@ void Spell::applyCooldownConditions(const std::shared_ptr<Player> &player) const
 		spellCooldown -= wheelCooldownReduction;
 		spellCooldown -= proficiencyCooldownReduction;
 		spellCooldown -= augmentCooldownReduction;
-		const int32_t halfBaseCooldown = cooldown / 2;
+		// half of the cooldown the spell has at the stage of its revelation perk
+		const int32_t halfBaseCooldown = (static_cast<int32_t>(cooldown) - player->wheel().getStageCooldownReduction(name)) / 2;
 		spellCooldown = halfBaseCooldown > spellCooldown ? halfBaseCooldown : spellCooldown; // The cooldown should never be reduced less than half (50%) of its base cooldown
 		if (spellCooldown > 0) {
 			player->wheel().handleTwinBurstsCooldown(player, name, spellCooldown, rateCooldown);
