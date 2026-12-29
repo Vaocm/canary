@@ -38,6 +38,8 @@ public:
 	ConditionType_t getType() const;
 	int64_t getEndTime() const;
 	int32_t getTicks() const;
+	// The real time left in milliseconds. getTicks() is only counted down once per think and can run behind.
+	int32_t getRemainingTicks() const;
 	void setTicks(int32_t newTicks);
 
 	static std::shared_ptr<Condition> createCondition(ConditionId_t id, ConditionType_t type, int32_t ticks, int32_t param = 0, bool buff = false, uint32_t subId = 0, bool isPersistent = false);

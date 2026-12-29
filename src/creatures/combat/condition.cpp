@@ -528,6 +528,13 @@ int32_t Condition::getTicks() const {
 	return ticks;
 }
 
+int32_t Condition::getRemainingTicks() const {
+	if (ticks == -1) {
+		return -1;
+	}
+	return static_cast<int32_t>(std::clamp<int64_t>(endTime - OTSYS_TIME(), 0, std::numeric_limits<int32_t>::max()));
+}
+
 bool Condition::updateCondition(const std::shared_ptr<Condition> &addCondition) {
 	if (conditionType != addCondition->getType()) {
 		return false;
