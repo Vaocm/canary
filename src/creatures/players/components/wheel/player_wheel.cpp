@@ -10,6 +10,7 @@
 // Player.hpp already includes the wheel
 #include "creatures/players/player.hpp"
 
+#include "map/map_const.hpp"
 #include "map/spectators.hpp"
 #include "creatures/monsters/monster.hpp"
 #include "creatures/players/grouping/party.hpp"
@@ -76,6 +77,7 @@ const static std::vector<WheelGemBasicModifier_t> wheelGemBasicSlot2Allowed = {
 	WheelGemBasicModifier_t::General_EarthResistance,
 	WheelGemBasicModifier_t::General_PhysicalResistance,
 	WheelGemBasicModifier_t::General_HolyResistance,
+	WheelGemBasicModifier_t::General_DeathResistance,
 	WheelGemBasicModifier_t::General_HolyResistance_DeathWeakness,
 	WheelGemBasicModifier_t::General_DeathResistance_HolyWeakness,
 	WheelGemBasicModifier_t::General_FireResistance_EarthResistance,
@@ -99,7 +101,6 @@ const static std::vector<WheelGemBasicModifier_t> wheelGemBasicSlot2Allowed = {
 	WheelGemBasicModifier_t::General_ManaDrainResistance,
 	WheelGemBasicModifier_t::General_LifeDrainResistance,
 	WheelGemBasicModifier_t::General_ManaDrainResistance_LifeDrainResistance,
-	WheelGemBasicModifier_t::General_MitigationMultiplier,
 };
 
 const static std::vector<WheelGemBasicModifier_t> modsBasicPosition = {
@@ -1480,7 +1481,8 @@ void PlayerWheel::addSpellBonus(const std::string &gemSpellName, const WheelSpel
 		if (const auto it = assassinSpells.find(gemSpellName); it != assassinSpells.end()) {
 			spellName = it->second;
 		}
-	}	if (m_spellsBonuses.contains(spellName)) {
+	}
+	if (m_spellsBonuses.contains(spellName)) {
 		m_spellsBonuses[spellName].decrease.cooldown += bonus.decrease.cooldown;
 		m_spellsBonuses[spellName].decrease.manaCost += bonus.decrease.manaCost;
 		m_spellsBonuses[spellName].decrease.secondaryGroupCooldown += bonus.decrease.secondaryGroupCooldown;
@@ -1517,13 +1519,13 @@ int32_t PlayerWheel::getSpellBonus(const std::string &spellName, WheelSpellBoost
 		case CRITICAL_CHANCE:
 			return increase.criticalChance;
 		case CRITICAL_DAMAGE:
-			return increase.criticalDamage;
+			return static_cast<int32_t>(std::lround(increase.criticalDamage * 100));
 		case DAMAGE:
-			return increase.damage;
+			return static_cast<int32_t>(std::lround(increase.damage * 100));
 		case DAMAGE_REDUCTION:
 			return increase.damageReduction;
 		case HEAL:
-			return increase.heal;
+			return static_cast<int32_t>(std::lround(increase.heal * 100));
 		case LIFE_LEECH:
 			return leech.life;
 		case MANA_LEECH:
@@ -2388,36 +2390,28 @@ void PlayerWheel::registerPlayerBonusData() {
 
 		if (m_playerBonusData.stages.divineEmpowerment >= 2) {
 			addSpellBonus("Divine Empowerment", bonus);
-			addSpellBonus("Shadow Pact", bonus); // Soul Eater: Assassin version of this corner perk
 		}
 		if (m_playerBonusData.stages.divineEmpowerment >= 3) {
 			addSpellBonus("Divine Empowerment", bonus);
-			addSpellBonus("Shadow Pact", bonus);
 		}
 	} else {
 		setSpellInstant("Divine Empowerment", false);
 	}
 
+	const auto wheelVocationId = m_player.getVocation()->getId();
+	const bool isAssassin = wheelVocationId == 11 || wheelVocationId == 12;
 	if (m_playerBonusData.stages.divineGrenade > 0) {
 		for (int i = 0; i < m_playerBonusData.stages.divineGrenade; ++i) {
 			setSpellInstant("Divine Grenade", true);
 		}
+		// 26 / 20 / 14 seconds; the Assassin's Star Nova (see addSpellBonus) 6 / 5 / 4 seconds
+		WheelSpells::Bonus bonus;
+		bonus.decrease.cooldown = isAssassin ? 1 * 1000 : 6 * 1000;
 		if (m_playerBonusData.stages.divineGrenade >= 2) {
-			WheelSpells::Bonus bonus;
-			bonus.decrease.cooldown = 6 * 1000; // Soul Eater (Vocation Adjustments 2026): stage 2 -6s, stage 3 -4s more (was -4s / -6s)
 			addSpellBonus("Divine Grenade", bonus);
-			// Soul Eater: Assassin version (Star Nova): -1 s at stage 2, -2 s at stage 3
-			WheelSpells::Bonus starNovaBonus;
-			starNovaBonus.decrease.cooldown = 1 * 1000;
-			addSpellBonus("Star Nova", starNovaBonus);
 		}
 		if (m_playerBonusData.stages.divineGrenade >= 3) {
-			WheelSpells::Bonus bonus;
-			bonus.decrease.cooldown = 4 * 1000;
 			addSpellBonus("Divine Grenade", bonus);
-			WheelSpells::Bonus starNovaBonus;
-			starNovaBonus.decrease.cooldown = 1 * 1000;
-			addSpellBonus("Star Nova", starNovaBonus);
 		}
 	} else {
 		setSpellInstant("Divine Grenade", false);
@@ -2436,15 +2430,6 @@ void PlayerWheel::registerPlayerBonusData() {
 		m_beamMasterySpells.emplace("Great Energy Beam");
 		for (int i = 0; i < m_playerBonusData.stages.beamMastery; ++i) {
 			setSpellInstant("Beam Mastery", true);
-		}
-		WheelSpells::Bonus deathBeamBonus;
-		deathBeamBonus.decrease.cooldown = 2 * 1000;
-		deathBeamBonus.increase.damage = 6;
-		if (m_playerBonusData.stages.beamMastery >= 2) {
-			addSpellBonus("Great Death Beam", deathBeamBonus);
-		}
-		if (m_playerBonusData.stages.beamMastery >= 3) {
-			addSpellBonus("Great Death Beam", deathBeamBonus);
 		}
 	} else {
 		setSpellInstant("Beam Mastery", false);
@@ -2491,7 +2476,7 @@ void PlayerWheel::registerPlayerBonusData() {
 			setSpellInstant("Avatar of Light", true);
 		}
 		WheelSpells::Bonus bonus;
-		bonus.decrease.cooldown = 30 * 60 * 1000; // 30 minutes
+		bonus.decrease.cooldown = (isAssassin ? 20 : 30) * 60 * 1000; // Avatar of Shadows: 20 minutes
 
 		if (m_playerBonusData.avatar.light >= 2) {
 			addSpellBonus("Avatar of Light", bonus);
@@ -3262,23 +3247,50 @@ bool PlayerWheel::checkDivineEmpowerment() {
 	return updateClient;
 }
 
-int32_t PlayerWheel::checkDivineGrenade(const std::shared_ptr<Creature> &target) const {
-	if (!target || target == m_player.getPlayer()) {
-		return 0;
+int32_t PlayerWheel::getStageCooldownReduction(const std::string &spellName) const {
+	const auto &stages = m_playerBonusData.stages;
+	const auto &avatar = m_playerBonusData.avatar;
+	const auto perStage = [](int stage, int32_t milliseconds) {
+		return stage > 1 ? (stage - 1) * milliseconds : 0;
+	};
+	constexpr int32_t minute = 60 * 1000;
+	if (spellName == "Avatar of Steel") {
+		return perStage(avatar.steel, 30 * minute);
 	}
-
-	int32_t damageBonus = 0;
-	const uint8_t stage = getStage(WheelStage_t::DIVINE_GRENADE);
-
-	if (stage >= 3) {
-		damageBonus = 100;
-	} else if (stage >= 2) {
-		damageBonus = 60;
-	} else if (stage >= 1) {
-		damageBonus = 30;
+	if (spellName == "Avatar of Light") {
+		return perStage(avatar.light, 30 * minute);
 	}
-
-	return damageBonus;
+	if (spellName == "Avatar of Shadows") {
+		return perStage(avatar.light, 20 * minute);
+	}
+	if (spellName == "Avatar of Storm") {
+		return perStage(avatar.storm, 30 * minute);
+	}
+	if (spellName == "Avatar of Nature") {
+		return perStage(avatar.nature, 30 * minute);
+	}
+	if (spellName == "Avatar of Balance") {
+		return perStage(avatar.balance, 30 * minute);
+	}
+	if (spellName == "Executioner's Throw") {
+		return perStage(stages.executionersThrow, 4 * 1000);
+	}
+	if (spellName == "Divine Grenade") {
+		return perStage(stages.divineGrenade, 6 * 1000);
+	}
+	if (spellName == "Star Nova") {
+		return perStage(stages.divineGrenade, 1 * 1000);
+	}
+	if (spellName == "Divine Empowerment" || spellName == "Shadow Pact") {
+		return perStage(stages.divineEmpowerment, 4 * 1000);
+	}
+	if (spellName == "Ice Burst" || spellName == "Terra Burst") {
+		return perStage(stages.twinBurst, 4 * 1000);
+	}
+	if (spellName == "Spiritual Outburst") {
+		return perStage(stages.spiritualOutburst, 4 * 1000);
+	}
+	return 0;
 }
 
 void PlayerWheel::checkGiftOfLife() {
@@ -3481,7 +3493,8 @@ void PlayerWheel::onThink(bool force /* = false*/) {
 	bool updateClient = false;
 	m_creaturesNearby = 0;
 	// Gift of life (Cooldown)
-	if (getGiftOfCooldown() > 0 /*getInstant("Gift of Life")*/ && getOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE) <= OTSYS_TIME()) {
+	// it only runs while the character has a battle sign
+	if (getGiftOfCooldown() > 0 && m_player.hasCondition(CONDITION_INFIGHT) && m_player.getZoneType() != ZONE_PROTECTION && getOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE) <= OTSYS_TIME()) {
 		decreaseGiftOfCooldown(1);
 	}
 	if (!m_player.hasCondition(CONDITION_INFIGHT) || m_player.getZoneType() == ZONE_PROTECTION || (!getInstant("Battle Instinct") && !getInstant("Positional Tactics") && !getInstant("Ballistic Mastery") && !getInstant("Gift of Life") && !getInstant("Combat Mastery") && !getInstant("Divine Empowerment") && getGiftOfCooldown() == 0)) {
@@ -3628,22 +3641,22 @@ std::shared_ptr<Spell> PlayerWheel::getCombatDataSpell(CombatDamage &damage) {
 		}
 
 		if (spell->getWheelOfDestinyUpgraded()) {
-			damage.criticalDamage += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::CRITICAL_DAMAGE, spellGrade) * 100;
+			damage.criticalDamage += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::CRITICAL_DAMAGE, spellGrade);
 			damage.criticalChance += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::CRITICAL_CHANCE, spellGrade);
-			damage.damageMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE, spellGrade);
+			damage.damageMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE, spellGrade) / 100.0;
 			damage.damageReductionMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE_REDUCTION, spellGrade);
-			damage.healingMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::HEAL, spellGrade);
+			damage.healingMultiplier += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::HEAL, spellGrade) / 100.0;
 			damage.manaLeech += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::MANA_LEECH, spellGrade);
 			damage.manaLeechChance += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::MANA_LEECH_CHANCE, spellGrade);
 			damage.lifeLeech += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::LIFE_LEECH, spellGrade);
 			damage.lifeLeechChance += spell->getWheelOfDestinyBoost(WheelSpellBoost_t::LIFE_LEECH_CHANCE, spellGrade);
 		}
 
-		damage.criticalDamage += (getSpellBonus(spellName, WheelSpellBoost_t::CRITICAL_DAMAGE) * 100);
+		damage.criticalDamage += getSpellBonus(spellName, WheelSpellBoost_t::CRITICAL_DAMAGE);
 		damage.criticalChance += getSpellBonus(spellName, WheelSpellBoost_t::CRITICAL_CHANCE);
-		damage.damageMultiplier += getSpellBonus(spellName, WheelSpellBoost_t::DAMAGE);
+		damage.damageMultiplier += getSpellBonus(spellName, WheelSpellBoost_t::DAMAGE) / 100.0;
 		damage.damageReductionMultiplier += getSpellBonus(spellName, WheelSpellBoost_t::DAMAGE_REDUCTION);
-		damage.healingMultiplier += getSpellBonus(spellName, WheelSpellBoost_t::HEAL);
+		damage.healingMultiplier += getSpellBonus(spellName, WheelSpellBoost_t::HEAL) / 100.0;
 		damage.manaLeech += getSpellBonus(spellName, WheelSpellBoost_t::MANA_LEECH);
 		damage.manaLeechChance += getSpellBonus(spellName, WheelSpellBoost_t::MANA_LEECH_CHANCE);
 		damage.lifeLeech += getSpellBonus(spellName, WheelSpellBoost_t::LIFE_LEECH);
@@ -4098,7 +4111,9 @@ void PlayerWheel::setGiftOfCooldown(int32_t value, bool isOnThink) {
 void PlayerWheel::decreaseGiftOfCooldown(int32_t value) {
 	const int32_t cooldown = getGiftOfCooldown() - value;
 	if (cooldown <= 0) {
-		setOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE, OTSYS_TIME() + 3600000);
+		// has to be saved: the perk stayed on its last second and never came back
+		setGiftOfCooldown(0, true);
+		sendGiftOfLifeCooldown();
 		return;
 	}
 	setOnThinkTimer(WheelOnThink_t::GIFT_OF_LIFE, OTSYS_TIME() + (value * 1000));
@@ -4173,11 +4188,56 @@ void PlayerWheel::healIfBattleHealingActive() const {
 
 void PlayerWheel::adjustDamageBasedOnResistanceAndSkill(int32_t &damage, CombatType_t combatType) const {
 	const int32_t wheelOfDestinyElementAbsorb = getResistance(combatType);
-	if (wheelOfDestinyElementAbsorb > 0) {
+	if (wheelOfDestinyElementAbsorb != 0) { // below 0 = more damage (the minus of a mod like "+3% fire, -2% earth")
 		damage -= std::ceil((damage * wheelOfDestinyElementAbsorb) / 10000.);
 	}
 
 	damage -= std::ceil((damage * checkAvatarSkill(WheelAvatarSkill_t::DAMAGE_REDUCTION)) / 100.);
+
+	// Soul Eater: a Monk in the party, Knights take 3% less damage
+	damage -= static_cast<int32_t>(std::round(damage * getMonkPartyBonus(Vocation_t::VOCATION_KNIGHT_CIP, 3) / 100.));
+}
+
+double PlayerWheel::getMonkPartyBonus(uint16_t vocation, double baseBonus) const {
+	const auto &party = m_player.getParty();
+	if (!party) {
+		return 0;
+	}
+
+	const uint16_t ownVocation = m_player.getPlayerVocationEnum();
+	const bool isMonk = ownVocation == Vocation_t::VOCATION_MONK_CIP;
+	if (!isMonk && ownVocation != vocation) {
+		return 0;
+	}
+	if (isMonk && !m_player.hasCondition(CONDITION_SERENE)) {
+		return 0;
+	}
+
+	double factor = 0;
+	if (isMonk && m_player.getVirtue() != Virtue_t::None) {
+		factor = getInstant(WheelInstant_t::GUIDING_PRESENCE) ? 1.33 : 1.0;
+	}
+
+	bool vocationPresent = !isMonk;
+	const Position &ownPosition = m_player.getPosition();
+	for (const auto &member : party->getPlayers()) {
+		if (!member || member.get() == &m_player || member->isRemoved() || member->isDead()) {
+			continue;
+		}
+		if (!Position::areInRange<MAP_MAX_CLIENT_VIEW_PORT_X, MAP_MAX_CLIENT_VIEW_PORT_Y, 0>(ownPosition, member->getPosition())) {
+			continue;
+		}
+		const uint16_t memberVocation = member->getPlayerVocationEnum();
+		if (memberVocation == Vocation_t::VOCATION_MONK_CIP) {
+			if (member->getVirtue() != Virtue_t::None) {
+				factor = std::max(factor, member->wheel().getInstant(WheelInstant_t::GUIDING_PRESENCE) ? 1.33 : 1.0);
+			}
+		} else if (memberVocation == vocation) {
+			vocationPresent = true;
+		}
+	}
+
+	return vocationPresent ? baseBonus * factor : 0;
 }
 
 float PlayerWheel::calculateMitigation() const {

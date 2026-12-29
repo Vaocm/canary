@@ -240,13 +240,14 @@ void WheelModifierContext::addStrategies(WheelGemSupremeModifier_t modifier, uin
 	} else if (grade == 3) {
 		gradeMultiplier = 1.5;
 	}
-	const auto rounded = [gradeMultiplier](float value) {
-		return static_cast<int>(std::lround(value * gradeMultiplier));
+	// percent with two decimals, like Tibia shows it
+	const auto rounded = [gradeMultiplier](double value) {
+		return static_cast<double>(std::lround(value * gradeMultiplier * 100)) / 100.0;
 	};
 
 	switch (modifier) {
 		case WheelGemSupremeModifier_t::General_Dodge:
-			m_strategies.emplace_back(std::make_unique<GemModifierStatStrategy>(m_wheel, WheelStat_t::DODGE, 28 * gradeMultiplier));
+			m_strategies.emplace_back(std::make_unique<GemModifierStatStrategy>(m_wheel, WheelStat_t::DODGE, static_cast<int32_t>(std::lround(28 * gradeMultiplier))));
 			break;
 		case WheelGemSupremeModifier_t::General_LifeLeech:
 			m_strategies.emplace_back(std::make_unique<GemModifierStatStrategy>(m_wheel, WheelStat_t::LIFE_LEECH, 200 * gradeMultiplier));
@@ -954,7 +955,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-				{ Vocation_t::VOCATION_MONK, 200 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -964,7 +965,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-				{ Vocation_t::VOCATION_MONK, 200 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -974,7 +975,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-				{ Vocation_t::VOCATION_MONK, 200 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -984,7 +985,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 200 },
 				{ Vocation_t::VOCATION_SORCERER, 100 },
 				{ Vocation_t::VOCATION_DRUID, 100 },
-				{ Vocation_t::VOCATION_MONK, 200 },
+				{ Vocation_t::VOCATION_MONK, 250 },
 			},
 		},
 		{
@@ -994,7 +995,7 @@ int32_t WheelGemUtils::getCapacityValue(Vocation_t vocation, WheelGemBasicModifi
 				{ Vocation_t::VOCATION_PALADIN, 400 },
 				{ Vocation_t::VOCATION_SORCERER, 200 },
 				{ Vocation_t::VOCATION_DRUID, 200 },
-				{ Vocation_t::VOCATION_MONK, 400 },
+				{ Vocation_t::VOCATION_MONK, 500 },
 			},
 		},
 		{

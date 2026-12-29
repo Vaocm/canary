@@ -307,7 +307,6 @@ public:
 	double checkBlessingGroveHealingByTarget(const std::shared_ptr<Creature> &target) const;
 	int32_t checkTwinBurstByTarget(const std::shared_ptr<Creature> &target) const;
 	int32_t checkExecutionersThrow(const std::shared_ptr<Creature> &target) const;
-	int32_t checkDivineGrenade(const std::shared_ptr<Creature> &target) const;
 	int32_t checkAvatarSkill(WheelAvatarSkill_t skill) const;
 	int32_t checkFocusMasteryDamage();
 	int32_t checkElementSensitiveReduction(CombatType_t type) const;
@@ -464,6 +463,10 @@ public:
 	 */
 	void adjustDamageBasedOnResistanceAndSkill(int32_t &damage, CombatType_t combatType) const;
 
+	// The bonus a Monk with an active Virtue gives to one vocation in the party (0 without one), 33% stronger with Guiding Presence.
+	// A serene Monk gets the bonus of every vocation that is present.
+	double getMonkPartyBonus(uint16_t vocation, double baseBonus) const;
+
 	/**
 	 * @brief Calculate and return all values required for the mitigation calculation.
 	 * @return The calculated mitigation value.
@@ -485,7 +488,10 @@ public:
 	void resetRevelationBonus();
 	void addSpellBonus(const std::string &spellName, const WheelSpells::Bonus &bonus);
 
+	// damage, healing and critical damage in hundredths of a percent
 	int32_t getSpellBonus(const std::string &spellName, WheelSpellBoost_t boost) const;
+	// how much of a spell's cooldown the stage of its revelation perk takes off, in milliseconds
+	int32_t getStageCooldownReduction(const std::string &spellName) const;
 
 	WheelGemBasicModifier_t selectBasicModifier2(WheelGemBasicModifier_t modifier1) const;
 
