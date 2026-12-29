@@ -18,7 +18,13 @@ enum class WheelGemAction_t : uint8_t {
 	Reveal,
 	SwitchDomain,
 	ToggleLock,
-	ImproveGrade
+	ImproveGrade,
+	// Soul Eater (Wheel of December 2026): re-roll one mod of a gem, then keep the old mod or take the new one
+	ReshapeSlot1,
+	ReshapeSlot2,
+	ReshapeSlot3,
+	ReshapeKeepOld,
+	ReshapeTakeNew
 };
 
 enum class WheelImproveGemGrade_t : uint8_t {
@@ -129,7 +135,7 @@ enum class WheelGemSupremeModifier_t : uint8_t {
 	Knight_RevelationMastery_CombatMastery,
 
 	Paladin_AvatarOfLight_Cooldown,
-	Paladin_DivineDazzle_Cooldown,
+	Paladin_DivineDazzle_TargetsAndRange, // Soul Eater (Wheel of December 2026): was the cooldown
 	Paladin_DivineGrenade_DamageIncrease,
 	Paladin_DivineGrenade_CriticalExtraDamage,
 	Paladin_DivineCaldera_DamageIncrease,
@@ -201,4 +207,26 @@ enum class WheelGemSupremeModifier_t : uint8_t {
 	Monk_RevelationMastery_AvatarOfBalance,
 	Monk_RevelationMastery_SpiritualBurst,
 	Monk_RevelationMastery_Ascetic,
+
+	// Soul Eater (Wheel of December 2026): 94 to 113, same numbers as the pictures in the client
+	Knight_ShieldSlam_DamageIncrease,
+	Knight_ShieldSlam_CriticalExtraDamage,
+	Knight_IntenseWoundCleansing_HealingIncrease,
+	Knight_ChivalrousChallenge_TargetsAndRange,
+	Paladin_DivineBarrage_DamageIncrease,
+	Paladin_DivineBarrage_CriticalExtraDamage,
+	Paladin_EtherealBarrage_DamageIncrease,
+	Paladin_EtherealBarrage_CriticalExtraDamage,
+	Sorcerer_DeathEcho_DamageIncrease,
+	Sorcerer_DeathEcho_CriticalExtraDamage,
+	Sorcerer_Lightning_DamageIncrease,
+	Sorcerer_Lightning_TargetsAndRange,
+	Druid_ForkedGlacier_DamageIncrease,
+	Druid_ForkedGlacier_CriticalExtraDamage,
+	Druid_ForkedThorns_DamageIncrease,
+	Druid_ForkedThorns_CriticalExtraDamage,
+	Monk_ChainedPenance_DamageIncrease,
+	Monk_ChainedPenance_CriticalExtraDamage,
+	Monk_ThousandFistBlows_DamageIncrease,
+	Monk_ThousandFistBlows_CriticalExtraDamage,
 };
