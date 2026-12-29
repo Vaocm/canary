@@ -1753,9 +1753,9 @@ struct CombatDamage {
 
 	int32_t criticalDamage = 0;
 	int32_t criticalChance = 0;
-	int32_t damageMultiplier = 0;
+	double damageMultiplier = 0;
 	int32_t damageReductionMultiplier = 0;
-	int32_t healingMultiplier = 0;
+	double healingMultiplier = 0;
 	int32_t manaLeech = 0;
 	int32_t manaLeechChance = 0;
 	int32_t lifeLeech = 0;
