@@ -2584,15 +2584,6 @@ void PlayerWheel::registerPlayerBonusData() {
 		setSpellInstant("Spiritual Outburst", false);
 	}
 
-	// Stages (Revelation)
-	if (m_playerBonusData.stages.combatMastery > 0) {
-		for (int i = 0; i < m_playerBonusData.stages.combatMastery; ++i) {
-			setSpellInstant("Combat Mastery", true);
-		}
-	} else {
-		setSpellInstant("Combat Mastery", false);
-	}
-
 	if (m_playerBonusData.stages.ascetic > 0) {
 		for (int i = 0; i < m_playerBonusData.stages.ascetic; ++i) {
 			setSpellInstant("Ascetic", true);
