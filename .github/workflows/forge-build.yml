@@ -9,6 +9,7 @@ on:
       - se-hide-name
       - se-startup-text
       - se-highscore-voc
+      - se-wheel-2026
 
 permissions:
   contents: read
