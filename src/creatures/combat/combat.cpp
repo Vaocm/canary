@@ -185,7 +185,7 @@ int32_t Combat::getLevelFormula(const std::shared_ptr<Player> &player, const std
 
 	uint32_t magicLevelSkill = player->getMagicLevel();
 	// Wheel of destiny - Runic Mastery
-	if (player->wheel().getInstant("Runic Mastery") && wheelSpell && damage.instantSpellName.empty() && normal_random(0, 100) <= 25) {
+	if (player->wheel().getInstant("Runic Mastery") && wheelSpell && damage.instantSpellName.empty() && uniform_random(1, 100) <= 25) {
 		const auto conjuringSpell = g_spells().getInstantSpellByName(damage.runeSpellName);
 		if (conjuringSpell && conjuringSpell != wheelSpell) {
 			uint32_t castResult = conjuringSpell->canCast(player) ? 20 : 10;
@@ -193,7 +193,7 @@ int32_t Combat::getLevelFormula(const std::shared_ptr<Player> &player, const std
 		}
 	}
 
-	int32_t levelFormula = player->getLevel() * 2 + (player->getMagicLevel() + player->getSpecializedMagicLevel(damage.primary.type, true)) * 3;
+	int32_t levelFormula = player->getLevel() * 2 + (magicLevelSkill + player->getSpecializedMagicLevel(damage.primary.type, true)) * 3;
 	return levelFormula;
 }
 
@@ -905,6 +905,9 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 				damage.primary.value *= 1.10;
 			}
 
+			// Soul Eater: a Monk in the party, Druids heal 12% more
+			damage.primary.value *= 1 + attackerPlayer->wheel().getMonkPartyBonus(Vocation_t::VOCATION_DRUID_CIP, 12) / 100.;
+
 			if (params.origin != ORIGIN_HARMONY && attackerPlayer->getVirtue() == Virtue_t::Sustain && attackerPlayer->getPlayerVocationEnum() == VOCATION_MONK_CIP) {
 				damage.primary.value *= attackerPlayer->hasCondition(CONDITION_SERENE) ? 1.70 : 1.35;
 			}
@@ -935,8 +938,17 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 				}
 			}
 		} else if (damage.origin == ORIGIN_FIST || damage.origin == ORIGIN_RANGED) {
-			damage.primary.value *= attackerPlayer->getBuff(BUFF_AUTOATTACKDEALT) / 100.;
-			damage.secondary.value *= attackerPlayer->getBuff(BUFF_AUTOATTACKDEALT) / 100.;
+			// Soul Eater: a Monk in the party, auto attacks of Paladins deal 6% more damage
+			const double autoAttackFactor = attackerPlayer->getBuff(BUFF_AUTOATTACKDEALT) / 100. * (1 + attackerPlayer->wheel().getMonkPartyBonus(Vocation_t::VOCATION_PALADIN_CIP, 6) / 100.);
+			damage.primary.value *= autoAttackFactor;
+			damage.secondary.value *= autoAttackFactor;
+		}
+
+		// Soul Eater: a Monk in the party, spells and runes of Sorcerers deal 6% more damage
+		if (damage.primary.type != COMBAT_HEALING && (!damage.instantSpellName.empty() || !damage.runeSpellName.empty())) {
+			const double spellFactor = 1 + attackerPlayer->wheel().getMonkPartyBonus(Vocation_t::VOCATION_SORCERER_CIP, 6) / 100.;
+			damage.primary.value *= spellFactor;
+			damage.secondary.value *= spellFactor;
 		}
 
 		if (attackerPlayer->getPlayerVocationEnum() == VOCATION_MONK_CIP && damage.origin == ORIGIN_FIST) {
@@ -2049,7 +2061,7 @@ uint32_t ValueCallback::getMagicLevelSkill(const std::shared_ptr<Player> &player
 		const std::shared_ptr<Spell> &spell = g_spells().getRuneSpellByName(damage.runeSpellName);
 		// Rune conjuring spell have the same name as the rune item spell.
 		const std::shared_ptr<InstantSpell> &conjuringSpell = g_spells().getInstantSpellByName(damage.runeSpellName);
-		if (spell && conjuringSpell && conjuringSpell != spell && normal_random(0, 100) <= 25) {
+		if (spell && conjuringSpell && conjuringSpell != spell && uniform_random(1, 100) <= 25) {
 			uint32_t castResult = conjuringSpell->canCast(player) ? 20 : 10;
 			magicLevelSkill += magicLevelSkill * castResult / 100;
 		}
