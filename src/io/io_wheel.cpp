@@ -76,16 +76,16 @@ namespace InternalPlayerWheel {
 		const auto &spell = g_spells().getInstantSpellByName(name);
 		if (spell) {
 			g_logger().trace("[{}] registering instant spell with name {}", __FUNCTION__, spell->getName());
-			// Increase data
+			// Increase data (damage, healing and critical damage are kept in hundredths of a percent)
 			const auto increaseData = spellData.increase;
 			if (increaseData.damage > 0) {
-				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE, gradeType, increaseData.damage);
+				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::DAMAGE, gradeType, static_cast<int32_t>(std::lround(increaseData.damage * 100)));
 			}
 			if (increaseData.heal > 0) {
-				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::HEAL, gradeType, increaseData.heal);
+				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::HEAL, gradeType, static_cast<int32_t>(std::lround(increaseData.heal * 100)));
 			}
 			if (increaseData.criticalDamage > 0) {
-				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::CRITICAL_DAMAGE, gradeType, increaseData.criticalDamage);
+				spell->setWheelOfDestinyBoost(WheelSpellBoost_t::CRITICAL_DAMAGE, gradeType, static_cast<int32_t>(std::lround(increaseData.criticalDamage * 100)));
 			}
 			if (increaseData.criticalChance > 0) {
 				// Soul Eater: the table is in % but the combat crit roll uses hundredths of a percent (10000 = 100%)
@@ -270,7 +270,7 @@ void IOWheel::initializeDruidSpells() {
 	m_wheelBonusData.spells.druid[2].grade[2].increase.heal = 6;
 
 	m_wheelBonusData.spells.druid[3].name = "Terra Wave";
-	m_wheelBonusData.spells.druid[3].grade[1].increase.damage = static_cast<int>(std::round(6.5));
+	m_wheelBonusData.spells.druid[3].grade[1].increase.damage = 6.5;
 	m_wheelBonusData.spells.druid[3].grade[2].leech.life = 10;
 
 	// Soul Eater: druid wheel like real Tibia. Strong Ice Wave moved to the red 50 / blue 200 slots;
@@ -291,7 +291,7 @@ void IOWheel::initializeKnightSpells() {
 
 	m_wheelBonusData.spells.knight[1].name = "Groundshaker";
 	m_wheelBonusData.spells.knight[1].grade[1].decrease.cooldown = 2;
-	m_wheelBonusData.spells.knight[1].grade[2].increase.damage = static_cast<int>(std::round(12.5));
+	m_wheelBonusData.spells.knight[1].grade[2].increase.damage = 12.5;
 
 	// Soul Eater (Vocation Adjustments 2026): Augmented Shield Slam replaces Augmented Chivalrous Challenge.
 	// I: +15% life leech. II: 25% less damage from the next hostile auto attack (shield_slam.lua).
