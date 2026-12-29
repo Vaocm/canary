@@ -11010,15 +11010,8 @@ bool Player::isDead() const {
 
 void Player::triggerMomentum() {
 	const auto &item = getInventoryItem(CONST_SLOT_HEAD);
-	if (!item) {
-		return;
-	}
-
-	if (!item->getTier()) {
-		return;
-	}
-
-	double_t chance = item->getMomentumChance();
+	// Soul Eater: the Momentum of the Wheel gems also counts without a tiered helmet
+	double_t chance = item && item->getTier() ? item->getMomentumChance() : 0;
 	const auto &playerBoots = getInventoryItem(CONST_SLOT_FEET);
 	if (playerBoots && playerBoots->getTier()) {
 		double_t amplificationChange = playerBoots->getAmplificationChance() / 100;
