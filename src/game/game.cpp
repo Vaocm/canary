@@ -8147,7 +8147,8 @@ void Game::applyWheelOfDestinyHealing(CombatDamage &damage, const std::shared_pt
 			// critically heal, using the Druid's critical hit chance and critical extra damage.
 			// (no origin check: health-change scripts reset damage.origin to ORIGIN_NONE before healing bonuses are applied;
 			// the spell name is only set by a real cast)
-			if (damage.instantSpellName == "Heal Friend" || damage.instantSpellName == "Nature's Embrace") {
+			// (since the Wheel of December 2026 this counts for every healing spell)
+			if (!damage.instantSpellName.empty()) {
 				// same total as the Cyclopedia shows: gear/imbuements/proficiency + base critical + Wheel critical
 				const auto &seBaseCrit = attackerPlayer->getBaseCritical();
 				const int32_t critChance = std::min<int32_t>(10000, attackerPlayer->getSkillLevel(SKILL_CRITICAL_HIT_CHANCE) + static_cast<int32_t>(seBaseCrit.chance * 10000) + attackerPlayer->wheel().getStat(WheelStat_t::CRITICAL_CHANCE));
@@ -8195,13 +8196,6 @@ void Game::applyWheelOfDestinyEffectsToDamage(CombatDamage &damage, const std::s
 				damage.secondary.value += (damage.secondary.value * damageBonus) / 100.;
 			}
 		}
-		if (damage.instantSpellName == "Divine Grenade") {
-			int32_t damageBonus = attackerPlayer->wheel().checkDivineGrenade(target);
-			if (damageBonus != 0) {
-				damage.primary.value += (damage.primary.value * damageBonus) / 100.;
-				damage.secondary.value += (damage.secondary.value * damageBonus) / 100.;
-			}
-		}
 		// Soul Eater (Vocation Adjustments 2026): during Sanctuary, enemies next to the Monk take 10% more damage
 		if (target && target != attackerPlayer && seSanctuaryAdjacent(attackerPlayer, target)) {
 			damage.primary.value = static_cast<int32_t>(std::round(damage.primary.value * 1.10));
@@ -8215,7 +8209,7 @@ int32_t Game::applyHealthChange(const CombatDamage &damage, const std::shared_pt
 
 	// Wheel of destiny (Gift of Life)
 	if (std::shared_ptr<Player> targetPlayer = target->getPlayer()) {
-		if (targetPlayer->wheel().getInstant("Gift of Life") && targetPlayer->wheel().getGiftOfCooldown() == 0 && (damage.primary.value + damage.secondary.value) >= targetHealth) {
+		if (damage.primary.type != COMBAT_AGONYDAMAGE && targetPlayer->wheel().getInstant("Gift of Life") && targetPlayer->wheel().getGiftOfCooldown() == 0 && (damage.primary.value + damage.secondary.value) >= targetHealth) {
 			int32_t overkillMultiplier = (damage.primary.value + damage.secondary.value) - targetHealth;
 			overkillMultiplier = (overkillMultiplier * 100) / targetPlayer->getMaxHealth();
 			if (overkillMultiplier <= targetPlayer->wheel().getGiftOfLifeValue()) {
