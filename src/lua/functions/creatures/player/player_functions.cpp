@@ -401,6 +401,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "avatarTimer", PlayerFunctions::luaPlayerAvatarTimer);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalArea", PlayerFunctions::luaPlayerGetWheelSpellAdditionalArea);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalTarget", PlayerFunctions::luaPlayerGetWheelSpellAdditionalTarget);
+	Lua::registerMethod(L, "Player", "getWheelSpellGemHealing", PlayerFunctions::luaPlayerGetWheelSpellGemHealing);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalRange", PlayerFunctions::luaPlayerGetWheelSpellAdditionalRange);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalDuration", PlayerFunctions::luaPlayerGetWheelSpellAdditionalDuration);
 	Lua::registerMethod(L, "Player", "wheelUnlockScroll", PlayerFunctions::luaPlayerWheelUnlockScroll);
@@ -4858,6 +4859,19 @@ int PlayerFunctions::luaPlayerGetWheelSpellAdditionalTarget(lua_State* L) {
 	}
 
 	lua_pushnumber(L, player->wheel().getSpellAdditionalTarget(spellName));
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetWheelSpellGemHealing(lua_State* L) {
+	// player:getWheelSpellGemHealing(spellname): extra healing from gems in percent
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 0;
+	}
+
+	lua_pushnumber(L, player->wheel().getSpellBonus(Lua::getString(L, 2), WheelSpellBoost_t::HEAL));
 	return 1;
 }
 
