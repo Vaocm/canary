@@ -8753,6 +8753,9 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 
 		addCreatureHealth(spectators.data(), target);
 
+		// Soul Eater: after healthchange scripts the origin is gone; sendEffects needs the real one for the soul fire look
+		const CombatOrigin seOriginNow = damage.origin;
+		damage.origin = seRealOrigin;
 		sendDamageMessageAndEffects(
 			attacker,
 			target,
@@ -8764,6 +8767,7 @@ bool Game::combatChangeHealth(const std::shared_ptr<Creature> &attacker, const s
 			spectators.data(),
 			realDamage
 		);
+		damage.origin = seOriginNow;
 
 		if (attackerPlayer) {
 			if (!damage.extension && damage.origin != ORIGIN_CONDITION) {
