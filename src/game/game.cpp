@@ -8974,8 +8974,19 @@ void Game::sendEffects(
 	const CreatureVector &spectators
 ) {
 	uint16_t hitEffect;
+	// Soul Eater: direct neutral hits on monsters are soul fire (soulfire_relic.lua): teal number, the script plays the flame.
+	// Reflected damage and charms have no origin and keep the normal neutral look.
+	const bool seDirectHit = damage.origin == ORIGIN_MELEE || damage.origin == ORIGIN_RANGED || damage.origin == ORIGIN_FIST || damage.origin == ORIGIN_SPELL;
+	const bool seSoulfire = seDirectHit && target->getMonster() != nullptr;
+	const auto applySoulfireLook = [seSoulfire, &hitEffect](CombatType_t type, TextColor_t &color) {
+		if (seSoulfire && type == COMBAT_NEUTRALDAMAGE) {
+			color = static_cast<TextColor_t>(29); // teal
+			hitEffect = CONST_ME_NONE;
+		}
+	};
 	if (message.primary.value) {
 		combatGetTypeInfo(damage.primary.type, target, message.primary.color, hitEffect);
+		applySoulfireLook(damage.primary.type, message.primary.color);
 		if (hitEffect != CONST_ME_NONE) {
 			addMagicEffect(spectators, targetPos, hitEffect);
 		}
@@ -8983,6 +8994,7 @@ void Game::sendEffects(
 
 	if (message.secondary.value) {
 		combatGetTypeInfo(damage.secondary.type, target, message.secondary.color, hitEffect);
+		applySoulfireLook(damage.secondary.type, message.secondary.color);
 		if (hitEffect != CONST_ME_NONE) {
 			addMagicEffect(spectators, targetPos, hitEffect);
 		}
