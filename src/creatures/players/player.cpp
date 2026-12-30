@@ -11142,6 +11142,22 @@ void Player::triggerTranscendence() {
 	}
 }
 
+// Soul Eater: soul fire (soulfire_relic.lua) is saved on the weapon itself. The forge makes new weapons, so carry it over;
+// when two weapons become one, the one that stays gets the soul fire of both.
+static void seCarrySoulfire(const std::shared_ptr<Item> &from, const std::shared_ptr<Item> &to) {
+	if (!from || !to || from == to || from->getID() != to->getID()) {
+		return;
+	}
+	if (from->getCustomAttribute("se_soulfire_eternal")) {
+		to->setCustomAttribute("se_soulfire_eternal", static_cast<int64_t>(1));
+	}
+	if (const auto* seconds = from->getCustomAttribute("se_soulfire")) {
+		const auto* own = to->getCustomAttribute("se_soulfire");
+		const int64_t total = seconds->getAttribute<int64_t>() + (own ? own->getAttribute<int64_t>() : 0);
+		to->setCustomAttribute("se_soulfire", std::min<int64_t>(total, 50 * 60 * 60));
+	}
+}
+
 // Soul Eater: forge slot of an item type, with two-handed weapons counted as hand items (same grouping as
 // the forge window lists in ProtocolGame::sendOpenForge)
 static uint16_t seForgeSlot(uint16_t itemId) {
@@ -11287,6 +11303,7 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 		return;
 	}
+	seCarrySoulfire(firstForgingItem, firstForgedItem);
 	returnValue = g_game().internalAddItem(exaltationContainer, firstForgedItem, INDEX_WHEREEVER);
 	if (returnValue != RETURNVALUE_NOERROR) {
 		g_logger().error("[Log 1] Failed to add forge item {} from player with name {}", firstItemId, getName());
@@ -11298,6 +11315,7 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 	auto configKey = convergence ? FORGE_CONVERGENCE_FUSION_DUST_COST : FORGE_FUSION_DUST_COST;
 	auto dustCost = static_cast<uint64_t>(g_configManager().getNumber(configKey));
 	if (convergence) {
+		seCarrySoulfire(secondForgingItem, firstForgedItem);
 		firstForgedItem->setTier(tier + 1);
 		history.dustCost = dustCost;
 		setForgeDusts(getForgeDusts() - dustCost);
@@ -11333,6 +11351,7 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 		}
 
 		secondForgedItem->setTier(tier);
+		seCarrySoulfire(secondForgingItem, secondForgedItem);
 		returnValue = g_game().internalAddItem(exaltationContainer, secondForgedItem, INDEX_WHEREEVER);
 		if (returnValue != RETURNVALUE_NOERROR) {
 			g_logger().error("[Log 2] Failed to add forge item {} from player with name {}", secondItemId, getName());
@@ -11390,6 +11409,7 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 			}
 
 			if (bonus != 4 && bonus != 5 && bonus != 6 && bonus != 8) {
+				seCarrySoulfire(secondForgedItem, firstForgedItem);
 				returnValue = g_game().internalRemoveItem(secondForgedItem, 1);
 				if (returnValue != RETURNVALUE_NOERROR) {
 					g_logger().error("[Log 6] Failed to remove forge item {} from player with name {}", secondItemId, getName());
@@ -11404,6 +11424,7 @@ void Player::forgeFuseItems(ForgeAction_t actionType, uint16_t firstItemId, uint
 				if (secondForgedItem->getTier() >= 1) {
 					secondForgedItem->setTier(tier - 1);
 				} else {
+					seCarrySoulfire(secondForgedItem, firstForgedItem);
 					returnValue = g_game().internalRemoveItem(secondForgedItem, 1);
 					if (returnValue != RETURNVALUE_NOERROR) {
 						g_logger().error("[Log 7] Failed to remove forge item {} from player with name {}", secondItemId, getName());
@@ -11591,6 +11612,8 @@ void Player::forgeTransferItemTier(ForgeAction_t actionType, uint16_t donorItemI
 		return;
 	}
 
+	seCarrySoulfire(receiveItem, newReceiveItem);
+	seCarrySoulfire(donorItem, newReceiveItem);
 	if (convergence) {
 		newReceiveItem->setTier(tier);
 	} else {
