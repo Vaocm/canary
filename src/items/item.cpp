@@ -3555,6 +3555,11 @@ bool Item::hasMarketAttributes() const {
 		return true;
 	}
 
+	// Soul Eater: the market only knows type and tier, a weapon with soul fire (soulfire_relic.lua) would lose it there
+	if (getCustomAttribute("se_soulfire_eternal") || getCustomAttribute("se_soulfire")) {
+		return false;
+	}
+
 	for (const auto &attribute : getAttributeVector()) {
 		if (attribute.getAttributeType() == ItemAttribute_t::CHARGES && static_cast<uint16_t>(attribute.getInteger()) != items[id].charges) {
 			return false;
